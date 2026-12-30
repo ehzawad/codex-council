@@ -1299,8 +1299,8 @@ class ComposePromptTests(unittest.TestCase):
             "Do not spawn subagents unless your role instruction asks",
             "verified evidence",
             "what remains unverified",
-            "each claim the context lists within your scope its own verdict: holds, "
-            "fails, or not settled; answer each question directly",
+            "every claim the context lists its own verdict: holds, fails, or not settled; "
+            "leave one out only when your role instruction does, and then name it",
             "the check that would settle it, the access it needs, and what each "
             "result would mean",
             "Size any testing to the change",

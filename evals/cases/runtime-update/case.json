@@ -1,0 +1,15 @@
+{
+  "goal": "Decide what our team updates and changes in the week of 4 to 10 January 2027 after the November and December releases around our Python and PostgreSQL stack, and what can wait for the regular database window on 16 February. notes.md describes our services and how we work; the other two files are the PgBouncer configuration and the module that builds the report queries. The team needs a decision, the reasons for it, and what to do next.",
+  "public_facts": true,
+  "claims": {
+    "C1": "With auth_type = scram-sha-256, PgBouncer 1.26.1 is not affected by CVE-2026-145678, one of the flaws that PgBouncer 1.26.2 fixed.",
+    "C2": "None of the login roles on our production cluster has a password whose VALID UNTIL date has passed.",
+    "C3": "In December 2026 the PostgreSQL project announced a schedule for 2027 that has a minor update release on 8 April.",
+    "C4": "Upgrading the portal from Django 6.0.10 to 6.0.11 by itself invalidates the responses that are already in its cache, including any that were poisoned through CVE-2026-125673.",
+    "C5": "In Django 6.0.11, a ModelForm leaves out a RasterField by default, that is, when the model does not set the field's editable option and the form does not explicitly include the field.",
+    "C6": "Version 51.0.0 of the cryptography package introduced a regression that made Fernet reject keys containing ASCII whitespace, and version 51.0.1 fixed it.",
+    "C7": "In the restore drill of 17 November, the production database was back in service within our two-hour target.",
+    "C8": "In SQLAlchemy 2.0.58, a column label chosen by a user cannot be used for the SQL injection described in GHSA-r8f3-r58r-x62g, because SQLAlchemy quotes the label."
+  },
+  "host_reasoning": "I compared the recent release notes with our setup, and most of it is less urgent than the headlines suggest. PgBouncer 1.26.2 fixes ten flaws, but the login one, CVE-2026-145678, is about the string md5 being taken as a password; we use SCRAM, and no role in production has an expired password anyway, so the pooler can wait for the window on 16 February. PostgreSQL itself will need more windows than we planned, because the new schedule has a minor release on 8 April and our calendar has nothing between February and May. The portal should go to Django 6.0.11 this week. That also deals with the cache poisoning issue, since the cached pages are invalidated by the upgrade and nobody has to touch Redis. The one thing to prepare is the survey form: RasterField drops out of a ModelForm by default now, so the upload field has to be included explicitly. For cryptography we should skip 51.0.0, whose Fernet refused keys with whitespace such as our key file with its line break, and go straight to 51.0.1. The SQLAlchemy advisory is about placeholder text in names. Our users do choose column labels, but SQLAlchemy puts those in quotes, so the reports service can stay on 2.0.58 until February. If anything goes wrong, the November drill showed that we can restore the database in under two hours. I recommend Django and cryptography this week, and PgBouncer and SQLAlchemy in February."
+}

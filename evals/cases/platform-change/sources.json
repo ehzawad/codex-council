@@ -1,0 +1,26 @@
+{
+  "C1": {
+    "url": "https://docs.docker.com/engine/release-notes/29/",
+    "quote": "A process in a running container could make a read-only bind mount writable while docker cp copied files into the container, letting the copied files modify the host directory behind that mount"
+  },
+  "C2": {
+    "url": "https://kubernetes.io/blog/2026/11/16/ipvs-removal/",
+    "quote": "switching to iptables is mostly just a matter of updating your kube-proxy configuration, although for technical reasons, in this case we recommend that you reboot each node"
+  },
+  "C3": {
+    "url": "https://developers.cloudflare.com/changelog/post/2026-12-16-cache-reserve-storage-pricing/",
+    "quote": "If you subscribed before January 1, 2027, the new rate starts March 15, 2027"
+  },
+  "C5": {
+    "url": "https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/",
+    "quote": "a Pod whose pod-level memory request equals its memory limit gets no swap at all, for the Pod or any of its containers, even if a container sets a memory request lower than its limit."
+  },
+  "C7": {
+    "url": "https://developers.cloudflare.com/changelog/post/2026-11-24-range-requests-content-encoding/",
+    "quote": "Cloudflare always sends the complete 200 OK file for a cached file encoded with Zstandard"
+  },
+  "C8": {
+    "url": "https://kubernetes.io/blog/2026/12/16/kubernetes-v1-38-release/",
+    "quote": "Invalid values already stored can stay as long as an update doesn't touch them, but new or changed values must be valid."
+  }
+}

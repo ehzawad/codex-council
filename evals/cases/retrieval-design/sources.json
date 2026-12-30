@@ -1,0 +1,26 @@
+{
+  "C1": {
+    "url": "https://arxiv.org/html/2611.26361v1",
+    "quote": "gpt-oss-120b starts at 39.9% task completion. It reaches 51.2% with all 199 of its guidelines but 55.4% (mean of two runs) with a selected subset of about 29."
+  },
+  "C2": {
+    "url": "https://arxiv.org/html/2612.43880v1",
+    "quote": "once the baselines also received the tokens that Mem0 spent building its memory, flat retrieval was 6 to 7 points more accurate"
+  },
+  "C3": {
+    "url": "https://arxiv.org/html/2612.43880v1",
+    "quote": "The answer-key auditor flagged all 30 keys with planted errors, but half or more of its flags on real keys were false, so a person must review them."
+  },
+  "C5": {
+    "url": "https://arxiv.org/html/2612.39298v1",
+    "quote": "The common Q4_K_M already costs both Qwen3 rerankers 0.013, which shallow benchmarks miss."
+  },
+  "C7": {
+    "url": "https://arxiv.org/html/2612.41075v1",
+    "quote": "an LLM audit that asks one yes-or-no question per retained item does not lower city recovery"
+  },
+  "C8": {
+    "url": "https://arxiv.org/html/2612.41075v1",
+    "quote": "a complete cascade removes every copy, and without independent support the deleted value is never recovered"
+  }
+}

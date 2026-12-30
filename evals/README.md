@@ -45,9 +45,24 @@ for which the reply tells the host what the key says, averaged per case; the int
 The other columns (claims never mentioned, next steps for open claims, tokens, time) are
 reported but decide nothing.
 
+## Results
+
+**First run, 31 December 2026, commit 8fbbc1f: no difference shown.** Nine cases, two
+repetitions, low effort, 36 runs. Local cases: 100% for both versions. Public facts: 52% for
+1.5.0, 85% for 1.6.0, +33 points with an interval of -56 to +123. Neither version confirmed a
+wrong claim. In one of its six public-fact runs 1.6.0 left seven of eight claims out as
+"outside my lens": the new prompt sentence allowed it, and the role was named "partner" in a
+case about a hosting partner. The sentence and the role name were changed.
+
+**Second run, planned before it started:** the changed 1.6.0 against 1.5.0 under the same
+rule, with three more public-fact cases (`platform-change`, `retrieval-design`,
+`runtime-update`), because three cases give an interval too wide to decide anything. The
+three new cases are also reported on their own, since the change was made after seeing the
+others.
+
 ## What this does not show
 
-- Three public-fact cases show that the option works on such questions, not how often they
+- Six public-fact cases show that the option works on such questions, not how often they
   occur in your work or how large the gain is in general.
 - The harness gives the new version web search in every case, local ones included, so that a
   distraction would show. In a rehearsal with the 1.6.0 skill, Claude itself chose it for a

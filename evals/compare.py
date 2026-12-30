@@ -37,7 +37,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = Path(__file__).resolve().parent / "cases"
-ROLE = "partner"
+ROLE = "colleague"  # no word that a case also uses, or the role takes it as its topic
 INSTRUCTION = [
     "Work with the host on the decision in the brief.",
     "Challenge what it believes, check what can be checked in your workspace, and "
@@ -107,7 +107,7 @@ def council(out: Path, arm: str, runner: Path, search: bool, name: str, rep: int
         "source_root": str(out / "sources" / name),  # the workspace only, never the key
         "reason": "An independent partner can change the decision."}))
     (run / "roles.json").write_text(json.dumps([{
-        "id": ROLE, "label": "Partner", "instruction": INSTRUCTION, "model": model,
+        "id": ROLE, "label": "Colleague", "instruction": INSTRUCTION, "model": model,
         "effort": effort, "selection": {"mode": "user"},
         "execution": execution}]))
     (run / "context.md").write_text(f"# Goal\n\n{case['goal']}\n\n{host(case)}")

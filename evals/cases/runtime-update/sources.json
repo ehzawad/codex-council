@@ -1,0 +1,26 @@
+{
+  "C1": {
+    "url": "https://www.pgbouncer.org/changelog.html",
+    "quote": "An unauthenticated attacker who knew the name of such a role could log in as that role using the password md5. This affects plain, md5 and scram-sha-256 authentication"
+  },
+  "C3": {
+    "url": "https://www.postgresql.org/about/news/changes-to-the-postgresql-minor-release-schedule-3482/",
+    "quote": "In 2027, this means minor update releases will take place on the following dates: February 11, 2027 April 8, 2027"
+  },
+  "C4": {
+    "url": "https://www.djangoproject.com/weblog/2026/dec/02/security-releases/",
+    "quote": "Existing cached responses are not invalidated, so users should clear any potentially affected caches after upgrading."
+  },
+  "C5": {
+    "url": "https://www.djangoproject.com/weblog/2026/dec/02/security-releases/",
+    "quote": "RasterField now defaults editable to False, excluding it from a ModelForm unless explicitly included."
+  },
+  "C6": {
+    "url": "https://cryptography.io/en/latest/changelog/",
+    "quote": "Fixed a regression in 51.0.0 where Fernet rejected keys and tokens whose base64 encoding has non-zero trailing bits or contains ASCII whitespace."
+  },
+  "C8": {
+    "url": "https://github.com/sqlalchemy/sqlalchemy/security/advisories/GHSA-r8f3-r58r-x62g",
+    "quote": "An application that lets a user choose a column label, or that takes column names from an uploaded file, can be made to run SQL chosen by that user."
+  }
+}
