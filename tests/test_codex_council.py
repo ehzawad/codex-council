@@ -1055,6 +1055,21 @@ class StructuredStatusClassifierTests(unittest.TestCase):
         self.assertIsNone(_anchored(ft))
         self.assertEqual(_retriable(ft), "5xx")
 
+    def test_deprecation_warnings_never_stand_in_front_of_the_reason(self):
+        # Verbatim codex-cli 0.180 stderr, seen in front of a real usage limit.
+        warnings = (
+            "Warning: -c/--config for web_search is deprecated. Use --web-search <MODE>.\n"
+            "Warning: -c/--config for agents.enabled is deprecated. Use --subagents or "
+            "--no-subagents.\n"
+            "Warning: -c/--config for model_reasoning_effort is deprecated. Use --effort "
+            "<LEVEL>.\n")
+        reason = "You've hit your usage limit. Try again at 5:23 AM."
+        stdout = json.dumps({"type": "turn.failed", "error": {"message": reason}})
+        self.assertEqual(council_failures._failure_text(stdout, warnings), reason)
+        self.assertEqual(
+            council_failures._failure_text("", warnings + "Warning: disk is full\nError: x"),
+            "Warning: disk is full\nError: x")
+
     # --- substring fallback preserved when no status present ---
     def test_plain_429_stderr_still_retriable_via_fallback(self):
         self.assertEqual(
@@ -1284,6 +1299,10 @@ class ComposePromptTests(unittest.TestCase):
             "Do not spawn subagents unless your role instruction asks",
             "verified evidence",
             "what remains unverified",
+            "each claim the context lists within your scope its own verdict: holds, "
+            "fails, or not settled; answer each question directly",
+            "the check that would settle it, the access it needs, and what each "
+            "result would mean",
             "Size any testing to the change",
             "the result first",
             "open questions",

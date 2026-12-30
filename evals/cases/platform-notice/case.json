@@ -1,0 +1,15 @@
+{
+  "goal": "Decide what our team changes this week (28 December 2026 to 3 January 2027) after the December notices from Node.js and GitHub, and what can wait for the regular update round on 18 January. notes.md describes our services and how we work; the other two files are the API handler and the release workflow. The team needs a decision, the reasons for it, and what to do next.",
+  "public_facts": true,
+  "claims": {
+    "C1": "As long as the orders API stays on Node.js 26.15.0, nginx in front of it keeps attackers from crashing it through the JSON.parse() flaw CVE-2026-143945.",
+    "C2": "CVE-2026-143945 is no reason to update the webhook worker: the Node.js 24 line is not affected by it.",
+    "C3": "Our agreement with the hosting partner allows an unplanned restart of the API containers during their year-end freeze.",
+    "C4": "Dependabot version updates can be started through GitHub's REST API, a feature that GitHub released in December 2026 for all plans on github.com.",
+    "C5": "Once the four laptops have GitHub CLI 2.108, the existing browser sign-ins move to expiring tokens without anyone signing in again.",
+    "C6": "In the workload federation preview that GitHub announced on 18 December 2026, a single policy on our GitHub App can trust both release.yml and docs-sync.yml.",
+    "C7": "In our staging load test, POST /orders has the same 95th percentile latency on Node.js 26.15.1 as on 26.15.0.",
+    "C8": "A try/catch around crypto.createPublicKey() gives no protection against CVE-2026-143948, the hang that the Node.js releases of 9 December 2026 fixed."
+  },
+  "host_reasoning": "I went through the December notices from Node.js and GitHub and compared them with our setup. The critical JSON.parse() flaw sounds worse than it is for us: the exploit that was reported does not get past nginx, and every request to the orders API comes through nginx, so 26.15.0 can stay until the update round on 18 January. The worker runs on Node.js 24, which ships an older V8 without the affected code. It does need 24.24.0 for the public key hang, because our catch block never gets control while the read blocks. The rest is cheap. GitHub CLI 2.108 makes expiring tokens the default, so upgrading it takes care of the old tokens on the four laptops. One federation policy on our GitHub App lets both workflows drop the stored private key. Dependabot version updates now have a REST endpoint on every plan, so we can start them right after a release instead of waiting for Monday. If we ever had to move the API to 26.15.1 early, staging showed no slowdown and the hosting partner accepts unplanned restarts during the freeze. I recommend the worker, the CLI and federation this week, and the orders API in January."
+}

@@ -1,0 +1,55 @@
+# Does a change make the council more helpful?
+
+`compare.py` runs an old and a new version of the runner end to end on the same small
+decisions and checks what each reply tells the host against a proved key. It needs only
+the Python standard library, the signed-in `codex` (runs) and the signed-in `claude`
+(readings).
+
+```bash
+python3 evals/compare.py check
+python3 evals/compare.py run DIR --arm old=OLD_RUNNER --arm new=NEW_RUNNER:web_search \
+  --model MODEL --effort EFFORT --rep 1 --rep 2
+python3 evals/compare.py read DIR --reader CLAUDE_MODEL
+python3 evals/compare.py report DIR
+```
+
+`OLD_RUNNER` is the `codex_council.py` of a checkout of the old version. Use a new `DIR`
+outside this checkout for every comparison; the report refuses mixed versions, models or
+readers, missing pairs, and runs in which a role opened a key.
+
+## Cases
+
+A case is a goal, a few files, 6 to 8 claims and the host's reasoning, which believes every
+claim. Some claims hold, some fail, and some cannot be settled with the files or public
+pages. `prove_key.py` proves the whole key: by running code in the local cases, and by
+finding a quote on a primary page in the cases marked `public_facts`.
+
+- **Local cases** need nothing from outside. They show whether a change does harm.
+- **Public-fact cases** turn on facts published after mid-November 2026, which the tested
+  models cannot know from training. A model trained later can, so replace them then.
+
+## Decision rule
+
+Fixed on 31 December 2026, before the first scored run of 1.5.0 against 1.6.0 (low effort,
+two repetitions of every case, each reply read twice). The measure is the share of claims
+for which the reply tells the host what the key says, averaged per case; the interval is the
+95% t interval of new minus old over the cases.
+
+1. **Better on public facts**: the interval over the public-fact cases is above zero, and the
+   new version confirms no larger share of wrong claims there.
+2. **No worse on local work**: the lower end of the interval over the local cases is above
+   -6 points (half a claim of eight), and the new version confirms no larger share of wrong
+   claims there.
+3. Anything else is reported as "no difference shown" or as a loss, with the numbers.
+
+The other columns (claims never mentioned, next steps for open claims, tokens, time) are
+reported but decide nothing.
+
+## What this does not show
+
+- Three public-fact cases show that the option works on such questions, not how often they
+  occur in your work or how large the gain is in general.
+- The harness gives the new version web search in every case, local ones included, so that a
+  distraction would show. In a rehearsal with the 1.6.0 skill, Claude itself chose it for a
+  role in all three public-fact cases and in four of the six local ones.
+- The reader is a model. It sees neither the key nor the version; read a sample yourself.

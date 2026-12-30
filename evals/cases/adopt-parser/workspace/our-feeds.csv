@@ -1,0 +1,9 @@
+feed,bytes,entries,entries_without_id,polls_per_day,parse_ms_per_poll_on_3_8
+alpha,9100,20,0,288,3.1
+bravo,12400,25,3,288,4.0
+charlie,15800,40,0,288,5.2
+delta,18100,50,11,288,6.3
+echo,2400000,9000,0,1,410
+foxtrot,7600,15,0,288,2.7
+golf,11200,30,2,288,3.8
+hotel,16900,45,0,288,5.7

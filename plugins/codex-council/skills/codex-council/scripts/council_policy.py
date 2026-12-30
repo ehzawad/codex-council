@@ -17,15 +17,17 @@ from typing import Any, Callable
 from council_workspace import WorkspaceError
 
 POLICY_KEYS = frozenset({"sandbox", "network", "external_tools", "continuity",
-                         "required", "authorization", "workspace"})
+                         "required", "authorization", "workspace", "web_search"})
 WORKSPACES = ("copy", "worktree", "live")
-# The default-on external surfaces of codex-cli 0.170 that reach outside the
-# command sandbox or install things. This is not a promise about tool classes a
-# later Codex adds; a new surface needs its own review. multi_agent is
-# deprecated (documented for the v1 tools): the v2 tools, whose spawn_agent can
-# pick its own model and effort, obey only agents.enabled (config_overrides).
+# The external surfaces of codex-cli that reach outside the command sandbox or
+# install things. This is not a promise about tool classes a later Codex adds; a
+# new surface needs its own review. multi_agent is deprecated (documented for the
+# v1 tools). The v2 tools, whose spawn_agent can pick its own model and effort,
+# obey agents.enabled (config_overrides) unless the user turned multi_agent_v2
+# on, which takes precedence; so that feature is switched off too.
 DISABLED_FEATURES = ("apps", "plugins", "browser_use", "browser_use_external",
-                     "computer_use", "hooks", "multi_agent", "image_generation",
+                     "computer_use", "hooks", "multi_agent", "multi_agent_v2",
+                     "image_generation",
                      "tool_suggest", "skill_mcp_dependency_install", "remote_plugin",
                      "workspace_dependencies")
 # Codex splits a -c key on every "." and has no quoted-key syntax there, so only
@@ -47,6 +49,7 @@ class ExecutionPolicy:
     required: bool = True
     authorization: str | None = None
     workspace: str = "copy"
+    web_search: bool = False
 
 
 def parse_policy(value: Any = None) -> ExecutionPolicy:
@@ -64,6 +67,11 @@ def parse_policy(value: Any = None) -> ExecutionPolicy:
         raise WorkspaceError("execution.network and execution.required must be booleans")
     if policy.external_tools not in ("deny", "native"):
         raise WorkspaceError("execution.external_tools must be deny or native")
+    if type(policy.web_search) is not bool:
+        raise WorkspaceError("execution.web_search must be a boolean")
+    if policy.web_search and policy.external_tools == "native":
+        raise WorkspaceError("execution.web_search is for external_tools=deny; native tools "
+                             "already follow the user's own web search setting")
     if policy.continuity not in ("fresh", "resume"):
         raise WorkspaceError("execution.continuity must be fresh or resume")
     if policy.authorization is not None and (
@@ -105,10 +113,19 @@ def effects_possible(policy: ExecutionPolicy | None) -> bool:
 
 def policy_dict(value: Any = None) -> dict[str, Any]:
     policy = asdict(parse_policy(value))
-    # Preserve the normalized contract hash of previously prepared copy runs.
+    # Preserve the normalized contract hash of previously prepared runs.
     if policy["workspace"] == "copy":
         del policy["workspace"]
+    if not policy["web_search"]:
+        del policy["web_search"]
     return policy
+
+
+def web_search_mode(policy: ExecutionPolicy) -> str:
+    """Cached search answers from OpenAI's index: the query goes to the provider
+    that already holds the prompt, no page is fetched live, and the command
+    sandbox keeps its own network setting."""
+    return "cached" if policy.web_search else "disabled"
 
 
 def config_overrides(policy: ExecutionPolicy, mcp_names: tuple[str, ...] = ()
@@ -129,7 +146,7 @@ def config_overrides(policy: ExecutionPolicy, mcp_names: tuple[str, ...] = ()
     if policy.external_tools == "deny":
         overrides.extend(f"features.{name}=false" for name in DISABLED_FEATURES)
         overrides.append("agents.enabled=false")
-        overrides.append('web_search="disabled"')
+        overrides.append(f'web_search="{web_search_mode(policy)}"')
         # notify runs a host program after every turn, outside the sandbox.
         overrides.append("notify=[]")
         for name in mcp_names:
@@ -185,10 +202,12 @@ def validate_observed(config: Any, policy: ExecutionPolicy,
         expected["features.memories"] = False
         expected.update({f"features.{name}": False for name in DISABLED_FEATURES})
         expected["agents.enabled"] = False
-        expected["web_search"] = "disabled"
+        expected["web_search"] = web_search_mode(policy)
         expected["notify"] = []
     for key, wanted in expected.items():
         actual = _at(config, key)
+        if key == "features.multi_agent_v2" and isinstance(actual, dict):
+            actual = actual.get("enabled")  # Codex also accepts a table for this one
         if type(actual) is not type(wanted) or actual != wanted:
             raise WorkspaceError(f"Codex cannot establish requested execution policy: {key}")
     if policy.external_tools == "deny":
@@ -209,7 +228,7 @@ def validate_requirements(requirements: Any, policy: ExecutionPolicy) -> None:
     mode = "danger-full-access" if policy.sandbox == "bypass" else policy.sandbox
     wanted = [("allowedSandboxModes", mode), ("allowedApprovalPolicies", "never")]
     if policy.external_tools == "deny":
-        wanted.append(("allowedWebSearchModes", "disabled"))
+        wanted.append(("allowedWebSearchModes", web_search_mode(policy)))
     for key, value in wanted:
         allowed = requirements.get(key)
         if allowed is not None and (not isinstance(allowed, list) or value not in allowed):
@@ -237,8 +256,15 @@ def inspect_policy(root: str, policy: ExecutionPolicy, *,
     """
     if reader is None:
         reader = _read_config
-    first, requirements = reader(root, config_overrides(policy))
+    # A searching role is first read without its own web_search override, so that
+    # a user who turned search off is refused here instead of overruled.
+    first, requirements = reader(root, tuple(
+        item for item in config_overrides(policy)
+        if not (policy.web_search and item.startswith("web_search="))))
     validate_requirements(requirements, policy)
+    if policy.web_search and first.get("web_search") == "disabled":
+        raise WorkspaceError("execution.web_search: the user's Codex configuration turns web "
+                             "search off; drop the option or ask the user")
     servers = first.get("mcp_servers")
     if policy.external_tools == "deny" and not isinstance(servers, dict):
         raise WorkspaceError("Codex did not expose an MCP inventory; isolation unverified")

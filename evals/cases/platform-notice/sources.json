@@ -1,0 +1,26 @@
+{
+  "C1": {
+    "url": "https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability",
+    "quote": "Applications that do not meet them, including those behind nginx, can still be crashed, and other ways to exploit the same memory corruption may exist."
+  },
+  "C2": {
+    "url": "https://nodejs.org/en/blog/vulnerability/december-2026-json-parse-vulnerability",
+    "quote": "Node.js 24 and 22 are not affected. They ship older V8 versions that do not contain the affected code, and no action is needed on those lines."
+  },
+  "C4": {
+    "url": "https://blog.github.com/changelog/2026-12-15-trigger-version-updates-from-the-dependabot-api-ga/",
+    "quote": "Triggering version updates through the REST API is generally available on github.com for all GitHub plans"
+  },
+  "C5": {
+    "url": "https://blog.github.com/changelog/2026-12-16-github-cli-expiring-tokens-by-default-for-new-logins-ga/",
+    "quote": "Your existing credentials won't automatically change."
+  },
+  "C6": {
+    "url": "https://blog.github.com/changelog/2026-12-18-github-apps-now-trust-actions-workflows-as-credentials/",
+    "quote": "Each policy trusts just one workflow file in one repository, running on one branch. To trust more workflows or branches, you'll need to create a policy for each one."
+  },
+  "C8": {
+    "url": "https://nodejs.org/en/blog/vulnerability/december-2026-security-releases",
+    "quote": "whenever stdin is an idle pipe, which is the child_process.spawn() default, or a terminal or console is attached, and try/catch does not help because the read never returns."
+  }
+}

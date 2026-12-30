@@ -453,7 +453,9 @@ def plan_lines(plan: dict[str, Any], roles: list[Any], stall_secs: int) -> list[
             destination = "workspace=copy"
         lines.append(f"[codex-council] execution plan: {role.id}: "
                      f"sandbox={policy.sandbox} network={policy.network} "
-                     f"external_tools={policy.external_tools} continuity={policy.continuity} "
+                     f"external_tools={policy.external_tools} "
+                     + ("web_search=cached " if policy.web_search else "")
+                     + f"continuity={policy.continuity} "
                      f"required={policy.required} {destination}")
         if policy.workspace == "worktree" and policy.sandbox == "workspace-write":
             lines.append(f"[codex-council] note: {role.id}: commits need bypass (the "

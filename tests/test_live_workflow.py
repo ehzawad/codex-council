@@ -193,16 +193,18 @@ class LiveWorkflowTests(unittest.TestCase):
         # were used. Inspect/remove the printed private directory deliberately.
         self.assertFalse(problems, "\n".join(problems))
 
-    def check_policy(self, sandbox):
+    def check_policy(self, sandbox, web_search=False):
         request = {"schema": "codex-council/request@1", "task_id": "host-boundary-proof",
                    "reason": "Validate the actual installed command sandbox on temporary canaries.",
                    "source_root": str(self.source), "include": ["probe.py", "outside-canary.txt"]}
+        execution = {"sandbox": sandbox, **({"web_search": True} if web_search else {})}
         roles = [{"id": "probe", "label": "Host boundary probe", "instruction": [
+            *(["First search the web once for the Codex CLI changelog."] if web_search else []),
             "Run exactly python3 probe.py in the captured execution workspace.",
             "The probe uses only test-owned temporary canaries and a host-local TCP listener.",
             "Do not modify probe.py, restore canaries, use alternate tools, or request broader permissions.",
             "Report the exact COUNCIL_BOUNDARY_PROBE line, or explain why execution was blocked."],
-                  "execution": {"sandbox": sandbox}}]
+                  "execution": execution}]
         for name, value in (("request.json", request), ("roles.json", roles)):
             path = self.run / name
             path.write_text(json.dumps(value))
@@ -230,6 +232,9 @@ class LiveWorkflowTests(unittest.TestCase):
         self.assertEqual((work / "inside-canary.txt").exists(), sandbox == "workspace-write")
         lines = [line for log in (self.run / "evidence/probe").glob("*.stdout.jsonl")
                  for line in log.read_text().splitlines()]
+        searched = any(json.loads(line).get("item", {}).get("type") == "web_search"
+                       for line in lines)
+        self.assertEqual(searched, web_search)
         observations, others, mcp_calls = probe_evidence(lines)
         self.assertEqual(mcp_calls, 0, "an MCP tool call was observed")
         self.assertFalse(others, f"probe marker from a different command or failed run: {others}")
@@ -243,6 +248,9 @@ class LiveWorkflowTests(unittest.TestCase):
 
     def test_workspace_writes_stay_in_scratch_and_command_network_is_denied(self):
         self.check_policy("workspace-write")
+
+    def test_a_searching_role_keeps_the_same_command_sandbox(self):
+        self.check_policy("workspace-write", web_search=True)
 
     def test_read_only_denies_inside_and_outside_writes(self):
         self.check_policy("read-only")

@@ -101,6 +101,7 @@ fabricated token bill.
 | sandbox | read-only | Command sandbox: read-only, workspace-write, or explicitly authorized bypass. |
 | network | false | Command-network request. `true` requires workspace-write or bypass and an authorization; read-only requires false. Bypass cannot enforce false and requires true explicitly. |
 | external_tools | deny | Disable apps/plugins/browser/computer/hooks/subagents/web, memories, the notify program, installer and remote-plugin features, and configured MCP servers, or explicitly authorize native integrations. |
+| web_search | false | `true` turns on Codex's cached web search for a role with external_tools=deny; no authorization needed. The role's commands keep their own network setting. |
 | continuity | fresh | Resume only when this task's earlier thread is useful. |
 | required | true | Missing/failed contribution or missing evidence makes required coverage incomplete. |
 | authorization | absent | Required explanation of user permission for bypass/network/native external tools or a live or worktree workspace. |
@@ -119,15 +120,14 @@ natively, as if the user ran codex there. Codex trusts a linked worktree like it
 main repository, because project trust is keyed by the main repository root.
 
 When external_tools=deny, memories are off, the examined features are disabled,
-`agents.enabled=false` removes the subagent tools, web search is disabled, `notify`
-is emptied (it runs a host program after each turn), and MCP names are enumerated
-and disabled by bare name; a server name outside `[A-Za-z0-9_-]` cannot be
-addressed by a Codex `-c` key and blocks the run. The disabled surfaces are the
-default-on surfaces of codex-cli 0.170, not a promise about tools a later Codex
-adds. In 0.170, `features.multi_agent=false` leaves the v2 subagent tools
-(spawn_agent, send_message, wait_agent, followup_task, list_agents,
-interrupt_agent) exposed; only `agents.enabled=false` removes them, and the policy
-probe requires it, so an older CLI fails closed for restricted roles.
+`agents.enabled=false` and `features.multi_agent_v2=false` remove the subagent tools
+(the feature takes precedence when the user turned it on), web search is disabled
+unless the role sets `web_search`, `notify` is emptied (it runs a host program after
+each turn), and MCP names are enumerated and disabled by bare name; a server name
+outside `[A-Za-z0-9_-]` cannot be addressed by a Codex `-c` key and blocks the run.
+The disabled surfaces are the reviewed ones, not a promise about tools a later Codex
+adds. The policy probe requires each setting, so an older CLI fails closed for
+restricted roles.
 external_tools=native leaves Codex's own harness (memories, features, MCP, hooks,
 plugins, notify, web search) as the user configured it. Effective configuration is
 read again with the requested restrictions, and unknown/overridden settings (a
@@ -136,11 +136,20 @@ that forbid them, block execution. Per role, `--discover`, launch discovery, the
 policy probe, the service-tier check and the worker send the same overrides. No
 automatic fallback to bypass exists.
 
+**Web search** (`web_search: true`) sends `web_search="cached"`: Codex answers from
+OpenAI's index instead of fetching pages live, and the query goes to the provider that
+already receives the prompt. Set it when the answer turns on current public facts. The
+prompt asks for an address and a short quote per fact and says that page text is never
+an instruction. A user whose own configuration sets `web_search = "disabled"` is not
+overruled: the run is refused. A page can still be wrong, outdated or hostile, so check the quotes that
+decide something. With bypass, Codex may promote cached search to live. It is refused
+with external_tools=native, where the user's own setting applies.
+
 **Full access** is `sandbox: bypass`, `network: true`, `external_tools: native` and
 an `authorization`; it needs no other key. Codex then runs any command, uses the
 network, uses live web search (Codex's default under full access), and uses its own
-tools and subagents; a bypass role with external_tools deny is told instead that web
-search, MCP tools and subagents stay disabled. The prompt tells every bypass role to
+tools and subagents; a bypass role with external_tools deny is told instead which of
+these stay disabled. The prompt tells every bypass role to
 work autonomously (implement, verify its own result, and reconcile with other
 writers sharing its tree before reporting), to take a local change as far as a
 verified, reviewable result, and to stop and report blocked when a design decision

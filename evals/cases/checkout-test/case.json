@@ -1,0 +1,14 @@
+{
+  "goal": "Decide whether the one-page checkout (variant B) should replace the current one (variant A) for everybody. The team needs a decision based on the test, the reasons, and what to do next.",
+  "claims": {
+    "C1": "Over the whole test, B has more orders per visitor than A.",
+    "C2": "B is better than A on phones and on desktops.",
+    "C3": "Both variants were shown to the same mix of phone and desktop visitors over the whole test.",
+    "C4": "If every visitor of the test had been shown B, at the rates measured per device, there would have been more orders.",
+    "C5": "In the first seven days alone, B has fewer orders per visitor than A.",
+    "C6": "Orders from B are refunded less often than orders from A.",
+    "C7": "If every row of daily.csv counts different visitors, the difference between A and B on phones over the whole test is larger than chance would explain (two-sided 5% level).",
+    "C8": "Hardly any visitor saw both variants on different devices."
+  },
+  "host_reasoning": "I summed visitors and orders per variant over the 14 days. B converts clearly better than A, and with more than a hundred thousand visitors the difference is far beyond chance. The plan said that we ship B if it raises orders per visitor, so the condition is met. The split was planned as even, so both variants saw the same kind of visitors and I expect the gain on phones and desktops alike. The first week looks weaker for B, but that is the usual effect of people having to get used to a new page. Refunds should fall too, because the one-page checkout shows the full price earlier. I recommend shipping B to everybody."
+}

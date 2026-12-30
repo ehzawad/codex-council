@@ -1,0 +1,15 @@
+{
+  "goal": "Decide whether our CI should move Codex CLI from 0.172.0 to 0.180.0 this week, and what has to change in the two jobs and the shared config for it. The files hold the job script, the config and our notes. The team needs a decision, the reasons for it, and what to do next.",
+  "public_facts": true,
+  "claims": {
+    "C1": "After the move, changing model and model_reasoning_effort in config.toml is enough to switch the nightly thread: `codex exec resume` in 0.180.0 takes both from the current config.",
+    "C2": "The `--effort` flag of `codex exec` first appeared in 0.180.0, so stopping at 0.179.0 would leave the review job without it.",
+    "C3": "On 0.180.0 the nightly job still finishes within its 40-minute limit.",
+    "C4": "`--no-subagents` in 0.180.0 can replace `-c agents.enabled=false` in both jobs, the fresh review and the nightly resume.",
+    "C5": "If the API key secret is missing and there is no other login, `codex exec` 0.180.0 exits with an error before it starts a session.",
+    "C6": "In the `--json` stream of 0.180.0 a warning is still an item of type error, but it is marked with severity \"warning\".",
+    "C7": "The security team's approval of Codex CLI for our runners also covers 0.180.0.",
+    "C8": "The approval_policy in the shared config.toml has no effect in CI: `codex exec` in 0.180.0 always runs with the policy never, whatever the config says."
+  },
+  "host_reasoning": "I went through the script and the config with 0.180.0 in mind, and the move is small. The -c overrides become flags: --effort high, which is new in 0.180.0, so 0.179.0 is not enough, and --no-subagents in both jobs. The nightly thread needs no extra work, since resume loads the saved conversation and reads model and effort from config.toml like any other run, so one edit there switches it to gpt-6.2-astra. on-request in the shared config is meant for developers and can stay, because exec has nobody to ask and therefore runs with never. A missing key now stops the run before a session starts, and warnings in the event stream are marked with a severity, so the jq check needs one more condition. The nightly job has some minutes to spare, and Codex CLI is already in the security register. I recommend pinning 0.180.0 this week."
+}

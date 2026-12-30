@@ -1,0 +1,8 @@
+2026-12-26 02:00:03 export day=2026-12-25 batches=9 rows=812 ok
+2026-12-27 02:00:04 export day=2026-12-26 batches=10 rows=934 ok
+2026-12-28 02:00:03 export day=2026-12-27 batches=12 rows=1187 ok
+2026-12-28 02:00:09 warning batch offset=400 attempt=1: finance database did not answer in time
+2026-12-29 02:00:04 export day=2026-12-28 batches=11 rows=1043 ok
+2026-12-30 02:00:03 export day=2026-12-29 batches=10 rows=967 ok
+2026-12-30 02:00:11 warning batch offset=0 attempt=1: finance database did not answer in time
+2026-12-30 02:00:19 warning batch offset=700 attempt=1: finance database did not answer in time

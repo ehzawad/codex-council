@@ -26,6 +26,8 @@ AUTH_ERROR_MARKERS = (
     "401 unauthorized",
     "incorrect api key",
     "authentication failed",
+    # codex-cli 0.176: a signed-out run stops before the session starts.
+    "not logged in. run `codex login`",
     # codex-cli's terminal refresh-token failure ("Your access token could
     # not be refreshed because your refresh token ...").
     "access token could not be refreshed",
@@ -184,10 +186,16 @@ def _expand_error_message(message):
     return messages
 
 
+# codex-cli 0.180 prints one such line per deprecated -c key at the start of
+# every run. It is never why a run failed, it would stand in front of the
+# reason, and it can name model_reasoning_effort.
+_DEPRECATED_OVERRIDE_RE = re.compile(r"(?m)^Warning: -c/--config for \S+ is deprecated\..*\n?")
+
+
 def _failure_text(stdout, stderr):
     """Combine stderr and structured stdout error events for classification."""
     parts = []
-    stderr_stripped = stderr.strip()
+    stderr_stripped = _DEPRECATED_OVERRIDE_RE.sub("", stderr).strip()
     if stderr_stripped:
         parts.append(stderr_stripped)
     parts.extend(extract_error_messages(stdout))

@@ -1,0 +1,14 @@
+{
+  "goal": "Decide whether to book two or three crews for the move, and settle the order of the work. Everything must be finished when the office opens. The team needs a decision, a schedule it can follow, and what to clear up before the night.",
+  "claims": {
+    "C1": "Two crews cannot finish all the work by 06:00.",
+    "C2": "The longest chain of tasks that depend on each other takes 10 hours.",
+    "C3": "Three crews can finish earlier than two crews can.",
+    "C4": "If moving the racks takes one hour longer, the night takes longer no matter how many crews there are.",
+    "C5": "No other task has to wait until the desks are moved.",
+    "C6": "Without moving the desks, two crews can finish in 8 hours.",
+    "C7": "The goods lift can be used all night.",
+    "C8": "The network provider's night shift can be reached within 30 minutes."
+  },
+  "host_reasoning": "The tasks add up to 20 hours. Two crews have exactly 20 hours until the opening, so they would have to work without a single pause, and with this many dependencies somebody always waits. My best draft with two crews ends at 07:00. With a third crew there are 30 crew hours for 20 hours of work, which brings the night down to about 8 hours. The desks can come last, because nothing waits for them. If we want to save the money for the third crew, we leave the desks out: that removes 4 hours of work and two crews finish in 8. The lift and the provider are both available at night. I recommend booking three crews."
+}

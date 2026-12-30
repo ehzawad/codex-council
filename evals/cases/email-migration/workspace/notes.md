@@ -1,0 +1,4 @@
+- The shop uses SQLite 3.51 through Python 3.12. Production has about 2 million accounts.
+- Orders must be kept for ten years. Guests may ask for their order later by order number.
+- The migration is planned for tonight. The release that reads `email_norm` follows tomorrow.
+- Backups are the hosting company's job.
