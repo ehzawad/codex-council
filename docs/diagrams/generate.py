@@ -533,7 +533,7 @@ def run_lifecycle() -> Diagram:
         "run-lifecycle", WIDTH, "Life of a run",
         "UML state machine of one run folder. Claude asks for a new run (Created). Claude "
         "writes the brief and the runner freezes your files (Snapshot taken). If the check "
-        "fails, change model, effort or selection and check again, or leave the run for a "
+        "fails, change a model setting and check again, or leave the run for a "
         "new one. Once the check passes (Checked), start makes it Running. It ends Finished "
         "when the workers finish or the runner fails (--status reports done or aborted), "
         "Stopped when cancelled or shut down cleanly (interrupted), or Runner gone when "
@@ -550,8 +550,8 @@ def run_lifecycle() -> Diagram:
     snap = d.node(spine - sw / 2, created.bottom + 72, sw,
                   ["*Snapshot taken", "_your files, frozen"], shape="round")
     fix = d.node(snap.right + 56, snap.top, 150,  # the gap fits "check" over "fails"
-                 ["*Needs a fix", "_change model,", "_effort or selection,",
-                  "_or leave it for", "_a new run"], "warn", "round")
+                 ["*Needs a fix", "_change a model", "_setting, or leave",
+                  "_it for a new run"], "warn", "round")
     checked = d.node(spine - sw / 2, snap.bottom + 62, sw, ["*Checked", "_ready to start"],
                      shape="round")
     waiting = d.frame(24, top, WIDTH - 48, max(checked.bottom, fix.bottom) + 18 - top,

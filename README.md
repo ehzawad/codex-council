@@ -63,7 +63,7 @@ All fields and limits: [invocation contract](plugins/codex-council/skills/codex-
 
 ## Runs
 
-![Life of a run: a state machine. Claude asks for a new run (Created); it becomes Snapshot taken once Claude writes the brief and the runner freezes your files. A failed check needs a fix (model, effort or selection), or the run is left for a new one; a passing check makes it Checked, and start makes it Running. It ends Finished when the workers finish or the runner fails, Stopped when cancelled or shut down cleanly, or Runner gone when the runner is killed or the power is lost. A run is removed only when you prune old runs (30 days by default), whether it ended or was left unstarted.](docs/diagrams/run-lifecycle.svg)
+![Life of a run: a state machine. Claude asks for a new run (Created); it becomes Snapshot taken once Claude writes the brief and the runner freezes your files. A failed check needs a changed model setting, or the run is left for a new one; a passing check makes it Checked, and start makes it Running. It ends Finished when the workers finish or the runner fails, Stopped when cancelled or shut down cleanly, or Runner gone when the runner is killed or the power is lost. A run is removed only when you prune old runs (30 days by default), whether it ended or was left unstarted.](docs/diagrams/run-lifecycle.svg)
 
 Every run keeps its brief, snapshot, replies, raw logs and result in a private folder under
 `~/.local/state/codex-council/runs/` (or `$XDG_STATE_HOME/codex-council/runs/`). A started
@@ -87,6 +87,7 @@ Recovery, exit codes and pruning rules:
 ![Fresh or continued thread: an activity diagram. Without a request to continue, the default, a worker starts a fresh thread. When asked, it continues a thread saved for the same project, task, session and role, or starts fresh if there is none. If Codex no longer has the saved thread, the worker starts fresh and warns that earlier turns are lost when repeating is safe; otherwise it stops, keeping the thread so what it did can be checked first.](docs/diagrams/continuity.svg)
 
 A continued thread keeps the model and effort it last ran on unless you name others.
+Workers on your live files or in a worktree keep threads of their own.
 
 ## Good to know
 

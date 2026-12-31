@@ -204,16 +204,15 @@ use it; remove old runs with `--prune-runs` where it applies, on the user's
 request.
 
 Saved role threads have explicit fresh/resume selection and are scoped by logical
-project, task, host session and role id. CODEX_COUNCIL_SESSION_KEY is the reliable
-session scope: a detected CLAUDE_CODE_SESSION_ID can keep the startup id after
---resume or --continue, and VSCODE_PID is window-wide. Saved state holds no model or
-effort and never expires by itself: a resumed Codex thread keeps the model and effort
-it last ran on unless the role names others, and its reported usage covers the whole
-thread. Thread history is
-context, not current evidence. A missing saved thread restarts fresh with a
-warning only when the failed resume is replay-safe; otherwise it is
-`replay-blocked:stale`, keeping continuity and partial effects for deliberate
-recovery.
+project, task, host session and role id; live and worktree roles keep their own.
+CODEX_COUNCIL_SESSION_KEY is the reliable session scope: a detected
+CLAUDE_CODE_SESSION_ID can keep the startup id after --resume or --continue, and
+VSCODE_PID is window-wide. Saved state holds no model or effort and never expires by
+itself: a resumed Codex thread keeps the model and effort it last ran on unless the
+role names others, and its reported usage covers the whole thread. Thread history is
+context, not current evidence. A missing saved thread restarts fresh with a warning
+only when the failed resume is replay-safe; otherwise it is `replay-blocked:stale`,
+keeping continuity and partial effects for deliberate recovery.
 
 ## Pruning runs
 

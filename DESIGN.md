@@ -192,9 +192,9 @@ policy. A live or worktree workspace still requires an authorization declaration
 because it changes where the result lands.
 
 The capture leaves known credential files out whatever the access, so the baseline
-and the copies do not hold them. A full-access copy or worktree role is instead told where
-the original project is, and how to use a secret, an installed package or (for a
-copy) the Git history from there without changing anything.
+and the copies do not hold them. An unsandboxed copy or worktree role is instead
+told where the original project is, and how to use a secret, an installed package or
+(for a copy) the Git history from there without changing anything.
 
 For every role, the adapter reads the configuration of the actual cwd, reads it
 again with the settings the worker will send, and checks both against managed
@@ -274,7 +274,7 @@ identities while the lock state agrees; the check and the signal are separate
 operations, not an atomic guarantee.
 
 Bounded fan-out and nonblocking per-continuity-key locks serialize runs with the
-same logical source, task, host-session scope and role; a role waiting on its key
+same logical source, workspace kind, task, host-session scope and role; a role waiting on its key
 gives up its fan-out slot. Every child has its own process group. Byte-inactivity watchdogs,
 bounded post-exit drain, descendant cleanup, signal latching, reply-first persistence,
 and orphan reaping complete the lifecycle. The supervisor is not a reboot-persistent job scheduler:

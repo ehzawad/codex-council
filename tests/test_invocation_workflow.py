@@ -165,6 +165,19 @@ class CaptureTests(WorkspaceCase):
         self.assertIn(".env.example", snap["files"])
         self.assertFalse((self.baseline / ".env").exists())
 
+    def test_credentials_are_omitted_in_any_letter_case(self):
+        """macOS opens .ENV as .env, so its content is the same secret."""
+        secret = (".ENV", "conf/.Env.Local", "SERVER.PEM", "keys/ID_RSA", ".AWS/credentials")
+        for name in (*secret, "conf/.ENV.EXAMPLE", "Keyboard.py"):
+            path = self.source / name
+            path.parent.mkdir(exist_ok=True)
+            path.write_text("SECRET-SENTINEL" if name in secret else "public")
+        snap = self.capture()
+        self.assertEqual(set(snap["omitted"]), {*secret[:4], ".AWS"})
+        self.assertTrue({"conf/.ENV.EXAMPLE", "Keyboard.py"} <= set(snap["files"]))
+        kept = "".join(path.read_text() for path in self.baseline.rglob("*") if path.is_file())
+        self.assertNotIn("SECRET-SENTINEL", kept)
+
     def test_source_symlinks_are_refused_and_never_followed(self):
         outside = self.base / "outside"
         outside.write_text("original")

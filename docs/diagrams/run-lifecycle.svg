@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="408" height="1062" viewBox="0 0 408 1062" role="img">
 <title>Life of a run</title>
-<desc>UML state machine of one run folder. Claude asks for a new run (Created). Claude writes the brief and the runner freezes your files (Snapshot taken). If the check fails, change model, effort or selection and check again, or leave the run for a new one. Once the check passes (Checked), start makes it Running. It ends Finished when the workers finish or the runner fails (--status reports done or aborted), Stopped when cancelled or shut down cleanly (interrupted), or Runner gone when the runner is killed or the power is lost (gone). A run is removed only when you prune old runs (30 days by default), whether it ended or was left unstarted.</desc>
+<desc>UML state machine of one run folder. Claude asks for a new run (Created). Claude writes the brief and the runner freezes your files (Snapshot taken). If the check fails, change a model setting and check again, or leave the run for a new one. Once the check passes (Checked), start makes it Running. It ends Finished when the workers finish or the runner fails (--status reports done or aborted), Stopped when cancelled or shut down cleanly (interrupted), or Runner gone when the runner is killed or the power is lost (gone). A run is removed only when you prune old runs (30 days by default), whether it ended or was left unstarted.</desc>
 <style>
 text{font-family:"Helvetica Neue",Helvetica,Arial,"Liberation Sans","Nimbus Sans",sans-serif}
 rect,path,polygon,polyline,circle{stroke-width:1.5}
@@ -65,12 +65,11 @@ text{fill:#f0f6fc}
 <rect class="k-plain" x="34" y="275" width="144" height="56" rx="14"/>
 <text x="106" y="298.54" class="b" text-anchor="middle">Snapshot taken</text>
 <text x="106" y="317.54" class="s" text-anchor="middle">your files, frozen</text>
-<rect class="k-warn" x="234" y="275" width="150" height="113" rx="14"/>
+<rect class="k-warn" x="234" y="275" width="150" height="94" rx="14"/>
 <text x="309" y="298.54" class="b" text-anchor="middle">Needs a fix</text>
-<text x="309" y="317.54" class="s" text-anchor="middle">change model,</text>
-<text x="309" y="336.54" class="s" text-anchor="middle">effort or selection,</text>
-<text x="309" y="355.54" class="s" text-anchor="middle">or leave it for</text>
-<text x="309" y="374.54" class="s" text-anchor="middle">a new run</text>
+<text x="309" y="317.54" class="s" text-anchor="middle">change a model</text>
+<text x="309" y="336.54" class="s" text-anchor="middle">setting, or leave</text>
+<text x="309" y="355.54" class="s" text-anchor="middle">it for a new run</text>
 <rect class="k-plain" x="34" y="393" width="144" height="56" rx="14"/>
 <text x="106" y="416.54" class="b" text-anchor="middle">Checked</text>
 <text x="106" y="435.54" class="s" text-anchor="middle">ready to start</text>
