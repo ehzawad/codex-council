@@ -809,7 +809,7 @@ def _compose_prompt(role, body):
         elif mode == "worktree":
             worktree = role.worktree or {}
             # workspace-write cannot reach the worktree's .git (outside its root).
-            edits = ("Edit and commit freely on that branch; " if bypass else
+            edits = ("Commit what your instruction has you change on that branch; " if bypass else
                      "Edit freely there but do not commit: this sandbox cannot write "
                      "the repository's Git metadata, and the council records your "
                      "uncommitted changes. ")
@@ -841,10 +841,7 @@ def _compose_prompt(role, body):
                 + "When a check needs something left out, read or run it from the "
                 f"original project at {role.source_root}, but change nothing there; what "
                 "you judge is still the captured version. Install packages in your own "
-                "workspace. Give a secret only to the command that needs it: never print "
-                "it, report it or save it to a file, and do not use it to change data in "
-                "an outside service unless the context asks for that. Say what you used "
-                "from the original project. "
+                "workspace. Say what you used from the original project. "
             )
         native = execution.get("external_tools") == "native"
         if execution.get("web_search") or native:
@@ -876,6 +873,10 @@ def _compose_prompt(role, body):
                 "what you could not. Take a local change as far as a verified, "
                 "reviewable result; when it needs a design decision the context does "
                 "not settle, stop and report it as blocked instead of guessing. "
+                "Give a secret only to the command that needs it, read from where it is "
+                "stored: never print it, report it, save it to a file, or write it into a "
+                "command line or commit message (those are recorded), and do not use it to "
+                "change data in an outside service unless the context asks for that. "
             )
         workspace = (
             f"\nCaptured task: {role.task_id}; input snapshot: {role.input_snapshot}.\n"

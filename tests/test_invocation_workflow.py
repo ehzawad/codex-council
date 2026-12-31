@@ -2327,13 +2327,16 @@ class EvidenceTests(WorkspaceCase):
         base, work, evidence_dir = (self.base / name for name in ("b", "w", "e"))
         for directory in (base, work, evidence_dir):
             directory.mkdir(mode=0o700)
-        for name in (".env", ".env.local", "server.pem"):
+        secret = {".env", ".env.local", "server.pem", ".git-credentials", "credentials.json",
+                  "service-account.json"}
+        for name in secret:
             (work / name).write_text("TOKEN=SECRET-SENTINEL\n")
         (work / "result.txt").write_text("checked\n")
-        snapshot = {"files": {}, "include": None, "exclude": []}
+        # The last name is one only the request's own exclusion can know.
+        snapshot = {"files": {}, "include": None, "exclude": ["service-account.json"]}
         result = evidence.collect_artifacts(base, work, snapshot, evidence_dir)
         self.assertEqual([item["path"] for item in result["files"]], ["result.txt"])
-        self.assertEqual(set(result["omitted"]), {".env", ".env.local", "server.pem"})
+        self.assertEqual(set(result["omitted"]), secret)
         self.assertNotIn("SECRET-SENTINEL", json.dumps(result)
                          + (evidence_dir / "candidate.diff").read_text())
 

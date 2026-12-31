@@ -155,30 +155,32 @@ other writers sharing its tree before reporting), to take a local change as far 
 verified, reviewable result, and to stop and report blocked when a design decision
 is unsettled. A copy role is also told to keep its changes in its copy.
 
-A copy or worktree lacks credential files, installed packages and other ignored
-files, and a copy has no Git history. A bypass role is therefore told where the
-original project is: when a check needs something left out, it may read or run it
-there, but change nothing. It is told to give a secret only to the command that
-needs it, never to print, report or save one, and not to use one to change data in
-an outside service unless the context asks for that. Nothing enforces these
-instructions: the role can read, change or delete whatever the user's account can,
-and what it prints goes to the provider and stays in the raw logs. Name in the brief
-any secret or service it must not use. Restricted roles are not pointed to the
-original project.
+A copy lacks credential files, installed packages, other ignored files and Git
+history; a worktree lacks what Git ignores, but holds a credential file that is
+committed. A bypass role is therefore told where the original project is: when a
+check needs something left out, it may read or run it there, but change nothing.
+Every bypass role, live ones included, is told to give a secret only to the command
+that needs it, never to print, report or save one or write it into a command line or
+commit message, and not to use one to change data in an outside service unless the
+context asks for that. Nothing enforces these instructions: the role can read,
+change or delete whatever the user's account can, and what it prints goes to the
+provider and stays in the raw logs. Name in the brief any secret or service it must
+not use. Restricted roles are not pointed to the original project.
 
 Where managed requirements forbid full access, preflight refuses: tell the user, and
 prepare a new run with a sandbox they allow. When the user limits access, never
 widen it.
 
 **Limits:** config/read is evidence of configuration, not an OS attestation of a
-later worker. Configuration can change between checking and exec; an MCP inventory
-change in that window fails the worker with a message saying so. The command
-sandbox is not a sandbox around the entire Codex process, does not promise to
-hide the rest of HOME, and cannot authenticate the user's permission from an
-orchestrator-written `authorization` string. Native external tools have their own
-privileges and may use network independently of the command sandbox. Bypass grants
-unrestricted local capability. Run trusted inputs only, and validate actual denial
-behavior with the opt-in live tests before relying on a particular host setup.
+later worker. Configuration can change between checking and exec; an MCP server
+removed in that window fails the worker with a message saying so, but one added in
+it is not noticed and stays enabled. The command sandbox is not a sandbox around the
+entire Codex process, does not promise to hide the rest of HOME, and cannot
+authenticate the user's permission from an orchestrator-written `authorization`
+string. Native external tools have their own privileges and may use network
+independently of the command sandbox. Bypass grants unrestricted local capability.
+Run trusted inputs only, and validate actual denial behavior with the opt-in live
+tests before relying on a particular host setup.
 
 ## Prepare, discover, then resolve
 

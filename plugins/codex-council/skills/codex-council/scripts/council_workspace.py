@@ -37,7 +37,9 @@ OMIT_DIRS = frozenset({
     ".azure", ".gcloud", ".venv", "venv", "node_modules", "__pycache__",
     ".pytest_cache", ".mypy_cache", ".ruff_cache",
 })
-OMIT_FILES = frozenset({".env", ".netrc", ".npmrc", "id_rsa", "id_ed25519"})
+OMIT_FILES = frozenset({".env", ".netrc", ".npmrc", ".pypirc", ".pgpass",
+                        ".git-credentials", "credentials.json", "id_rsa", "id_dsa",
+                        "id_ecdsa", "id_ed25519"})
 # Agent instruction files Codex or Claude Code read from a working tree, at any
 # depth.
 OMIT_INSTRUCTION_FILES = frozenset({"agents.md", "agents.override.md", "claude.md",

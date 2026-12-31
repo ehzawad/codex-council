@@ -236,13 +236,13 @@ def collect_artifacts(baseline: Path, workspace: Path, snapshot: dict[str, Any],
     replaced; it is never opened, followed or diffed. A file that changes or
     vanishes while it is hashed or read is flagged changed_during_inspection,
     without a patch; one gone before it is examined is a deletion. Live and
-    worktree output uses the capture's selection. Output inspection permits
-    names that would collide in a fresh portable capture.
+    worktree output uses the capture's selection; a copy's covers all it holds
+    but the capture's exclusions, which are listed as omitted. Output inspection
+    permits names that would collide in a fresh portable capture.
     """
     special: dict[str, str] = {}
-    include, exclude = ((["."], []) if mode == "copy"
-                        else (snapshot["include"], snapshot["exclude"]))
-    files, _, omitted, _ = inventory(workspace, include, exclude, special=special,
+    include = ["."] if mode == "copy" else snapshot["include"]
+    files, _, omitted, _ = inventory(workspace, include, snapshot["exclude"], special=special,
                                      portable=False, hints=False)
     # What lies below an unreadable directory is unknown, not deleted.
     unknown = tuple(f"{name}/" for name, kind in special.items() if kind == "unreadable")

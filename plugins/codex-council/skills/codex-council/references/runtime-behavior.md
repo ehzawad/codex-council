@@ -210,9 +210,11 @@ CLAUDE_CODE_SESSION_ID can keep the startup id after --resume or --continue, and
 VSCODE_PID is window-wide. Saved state holds no model or effort and never expires by
 itself: a resumed Codex thread keeps the model and effort it last ran on unless the
 role names others, and its reported usage covers the whole thread. Thread history is
-context, not current evidence. A missing saved thread restarts fresh with a warning
-only when the failed resume is replay-safe; otherwise it is `replay-blocked:stale`,
-keeping continuity and partial effects for deliberate recovery.
+context, not current evidence. Access is set per turn, not kept: a restricted role
+that continues a full-access thread is restricted, but still knows what that thread
+saw. A missing saved thread restarts fresh with a warning only when the failed
+resume is replay-safe; otherwise it is `replay-blocked:stale`, keeping continuity
+and partial effects for deliberate recovery.
 
 ## Pruning runs
 

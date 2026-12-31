@@ -152,10 +152,10 @@ discriminating test, the actual result, and what remains unverified. Do not pres
 collaborator's review of its own proposed implementation as independent assurance. When
 the answer states what a collaborator observed (a value, an exit code, an error), quote
 the reply or the attempt log, or check it against `result.json`; do not paraphrase it
-from memory. After a live or full-access run, inspect the working tree (`git status`, `git diff`)
-alongside `result.json`. Merge or apply the worktree branches and diffs you accept. Lead
-your report with what needs the user's decision (blocked roles' questions), give
-agreement in a line, and show disagreements with their evidence.
+from memory. After a live or full-access run, inspect the working tree (`git status`,
+`git diff`) alongside `result.json`. Integrate only what the user asked for, after the
+check below. Lead your report with what needs the user's decision (blocked roles'
+questions), give agreement in a line, and show disagreements with their evidence.
 
 Before using a finding or candidate patch against current work, compare the current
 goal with the staged brief and run:

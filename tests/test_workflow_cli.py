@@ -455,7 +455,7 @@ class WorkflowCliTests(unittest.TestCase):
         self.assertIn("a Git worktree of the user's repository at /w on branch "
                       "codex-council/run/r, based on abc123 plus the user's captured "
                       "uncommitted changes", worktree)
-        self.assertIn("Edit and commit freely on that branch; never push, touch other "
+        self.assertIn("Commit what your instruction has you change on that branch; never push, touch other "
                       "branches, or edit the user's working tree", worktree)
         self.assertIn("You have full access, so run any commands and use the network, web "
                       "search and your own tools and subagents as the task needs; this "
@@ -478,7 +478,7 @@ class WorkflowCliTests(unittest.TestCase):
         sandboxed = codex_council._compose_prompt(dataclasses.replace(
             role, execution={**full, "sandbox": "workspace-write"},
             worktree={"branch": "codex-council/run/r", "base": "abc123"}), "body")
-        self.assertNotIn("commit freely", sandboxed)
+        self.assertNotIn("Commit what", sandboxed)
         self.assertIn("Edit freely there but do not commit: this sandbox cannot write the "
                       "repository's Git metadata", sandboxed)
         self.assertIn("Never push, touch other branches, or edit the user's working tree",
@@ -523,7 +523,8 @@ class WorkflowCliTests(unittest.TestCase):
 
     def test_only_an_unsandboxed_role_is_pointed_to_the_original_project(self):
         """Its copy or worktree lacks secrets, packages and ignored files, so a check
-        that needs one uses the original; a restricted or live role is told nothing."""
+        that needs one uses the original; a restricted or live role is not. How to
+        treat a secret goes to every unsandboxed role: a live tree holds them too."""
         role = codex_council.Role("r", "R", "Do it.", workdir="/w", task_id="t",
                                   input_snapshot="s", source_root="/original/project")
         worktree = {"branch": "codex-council/run/r", "base": "abc123"}
@@ -534,23 +535,27 @@ class WorkflowCliTests(unittest.TestCase):
                                  "external_tools": "native", **execution},
                 worktree=worktree if execution.get("workspace") == "worktree" else None), "body")
 
+        secret = ("Give a secret only to the command that needs it, read from where it is "
+                  "stored: never print it, report it, save it to a file, or write it into a "
+                  "command line or commit message (those are recorded), and do not use it to "
+                  "change data in an outside service unless the context asks for that.")
         rules = ("read or run it from the original project at /original/project, but "
-                 "change nothing there; what you judge is still the captured version.",
-                 "Give a secret only to the command that needs it: never print it, report it "
-                 "or save it to a file, and do not use it to change data in an outside "
-                 "service unless the context asks for that.")
+                 "change nothing there; what you judge is still the captured version.", secret)
         for text, missing in (
                 (prompt(), "other files Git ignores and Git history are left out."),
                 (prompt(external_tools="deny"), "This copy holds only the files selected"),
                 (prompt(workspace="worktree"), "This worktree lacks the files Git ignores")):
             for expected in (missing, *rules):
                 self.assertIn(expected, text)
-        for text in (prompt(workspace="live"),
-                     prompt(sandbox="read-only", network=False, external_tools="deny"),
+        live = prompt(workspace="live")
+        self.assertIn(secret, live)
+        self.assertNotIn("/original/project", live)
+        for text in (prompt(sandbox="read-only", network=False, external_tools="deny"),
                      prompt(sandbox="workspace-write", network=False, external_tools="deny"),
                      prompt(sandbox="workspace-write", workspace="worktree", network=False,
                             external_tools="deny")):
             self.assertNotIn("/original/project", text)
+            self.assertNotIn("Give a secret", text)
 
     def test_a_1_4_0_shaped_copy_run_serves_freshness_status_and_prune(self):
         allocated = self.cli("--new-run")
