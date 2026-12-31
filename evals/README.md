@@ -54,14 +54,33 @@ wrong claim. In one of its six public-fact runs 1.6.0 left seven of eight claims
 "outside my lens": the new prompt sentence allowed it, and the role was named "partner" in a
 case about a hosting partner. The sentence and the role name were changed.
 
-**Second run, planned before it started:** the changed 1.6.0 against 1.5.0 under the same
-rule, with three more public-fact cases (`platform-change`, `retrieval-design`,
-`runtime-update`), because three cases give an interval too wide to decide anything. The
-three new cases are also reported on their own, since the change was made after seeing the
-others.
+**Second run, 31 December 2026, commit c2f791f: better on public facts, no worse on local
+work.** The changed 1.6.0 against 1.5.0 under the same rule, planned before it started, with
+three more public-fact cases (`platform-change`, `retrieval-design`, `runtime-update`),
+because three cases give an interval too wide to decide anything. Twelve cases, two
+repetitions, low effort, 48 runs, none failed.
+
+| | 1.5.0 | 1.6.0 | 1.6.0 minus 1.5.0, 95% interval |
+|---|---|---|---|
+| Public facts, verdicts that match the key | 41% | 100% | +59 points, +32 to +87 |
+| Local cases, verdicts that match the key | 99% | 100% | +1 point, -2 to +4 |
+| Wrong claims confirmed | 0% | 0% | |
+| Claims never mentioned | 0% | 0% | |
+| Median seconds, public / local | 36 / 41 | 86 / 49 | |
+| Median output tokens, public / local | 1,258 / 1,541 | 2,452 / 1,870 | |
+
+The three new cases, which had no part in the change, went from 25% to 100% each. Every miss
+of 1.5.0 was a claim it called unverified; it contradicted no key. So the gain is questions
+answered, not errors avoided, and it costs more than twice the time on such questions.
 
 ## What this does not show
 
+- Both versions ran with their default read-only access, plus cached search for 1.6.0. A
+  1.5.0 role could reach the web too, but only with broader access that the user has to
+  authorize; that was not compared.
+- Local cases are at the ceiling for both versions, so they can show harm but no gain.
+- `codex-upgrade` is partly answerable without the web, because a role can run the installed
+  Codex.
 - Six public-fact cases show that the option works on such questions, not how often they
   occur in your work or how large the gain is in general.
 - The harness gives the new version web search in every case, local ones included, so that a
