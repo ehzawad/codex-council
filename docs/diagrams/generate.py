@@ -460,8 +460,8 @@ def overview() -> Diagram:
         "overview", WIDTH, "How a council works",
         "You ask Claude. Claude decides, within your instructions, and has the runner "
         "freeze a snapshot of your project. By default each Codex worker works on its own copy "
-        "of that snapshot and is told to leave your live files alone; a worker may instead get "
-        "its own Git worktree or, when you ask, edit your live files. Replies and evidence go to the run "
+        "of that snapshot and is told not to change your live files; when you ask, a "
+        "worker instead gets its own Git worktree or edits your live files. Replies and evidence go to the run "
         "folder, which keeps them and the snapshot across restarts; Claude reads the "
         "results and answers you.")
     x, w, narrow = 74, 206, 180
@@ -471,8 +471,8 @@ def overview() -> Diagram:
     claude = d.node(x, you.bottom + GAP, w,
                     ["*Claude", "decides, within your", "instructions"], "claude")
     snap = d.node(x, claude.bottom + GAP, narrow,
-                  ["*Frozen snapshot", "*of your project", "_workers are told to",
-                   "_leave your live files", "_alone unless you ask"], "store", "store")
+                  ["*Frozen snapshot", "*of your project", "_workers are told not to",
+                   "_change your live files", "_unless you ask"], "store", "store")
     workers = d.node(x, snap.bottom + GAP + 6, narrow - 10,
                      ["*Codex workers", "_each on its own", "_copy or worktree"], "work", "stack")
     folder = d.node(x, workers.bottom + GAP + 10, w,
@@ -502,7 +502,7 @@ def access() -> Diagram:
     d = Diagram(
         "access", WIDTH, "What a worker may do",
         "By default a worker has full access: no sandbox, the network and Codex's own tools. "
-        "It starts in a private copy and is told to leave your files alone. If you ask for "
+        "It starts in a private copy and is told not to change your files. If you ask for "
         "less, it can be read only, or run tests and experiments whose writes stay in the "
         "private copy; either can still use cached web search. Only if you say yes does a "
         "worker get its own Git worktree on a new branch, or work in your live files.")
@@ -517,7 +517,7 @@ def access() -> Diagram:
 
     bottom = group(62, "By default", [
         ("stop", "*Full access", "_no sandbox; network; Codex's own tools",
-         "_starts in a private copy and is told", "_to leave your files alone")])
+         "_starts in a private copy and is told", "_not to change your files")])
     bottom = group(bottom + 20, "If you ask for less", [
         ("work", "*Read only", "_no writes, no network for commands"),
         ("work", "*Tests and experiments", "_writes stay in the private copy"),
@@ -613,8 +613,8 @@ def council_sequence() -> Diagram:
         "workers. You ask Claude. Claude asks the runner for a new run, and the runner "
         "creates the run folder. Claude writes the brief into it and asks the runner to "
         "snapshot the files; the runner stores the snapshot and, by default, a copy per "
-        "worker. Claude checks, then starts; the runner starts each worker on its own copy, "
-        "or on a Git worktree, or, if you ask, on your live files; each worker "
+        "worker. Claude checks, then starts; the runner starts each worker on its own copy "
+        "or, if you ask, on a Git worktree or your live files; each worker "
         "replies with evidence, which the runner saves to the run folder. Claude reads the "
         "results, checks freshness with the runner, weighs the evidence, and answers you.")
     xs = [40, 118, 230, 344]
@@ -635,8 +635,8 @@ def council_sequence() -> Diagram:
         (claude, runner, ["snapshot", "the files"]),
         (runner, runner, ["store the", "snapshot", "and a copy", "per worker", "by default"]),
         (claude, runner, ["check,", "then start"]),
-        (runner, workers, ["start each", "worker on its", "own copy, or", "a Git worktree,",
-                           "or, if you ask,", "your live files"]),
+        (runner, workers, ["start each", "worker on its", "own copy or,", "if you ask, on a",
+                           "Git worktree or", "your live files"]),
         (workers, runner, ["replies and", "evidence"], reply),
         (runner, runner, ["save to the", "run folder"]),
         (claude, runner, ["read the", "results"]),

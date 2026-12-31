@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="408" height="758" viewBox="0 0 408 758" role="img">
 <title>How a council works</title>
-<desc>You ask Claude. Claude decides, within your instructions, and has the runner freeze a snapshot of your project. By default each Codex worker works on its own copy of that snapshot and is told to leave your live files alone; a worker may instead get its own Git worktree or, when you ask, edit your live files. Replies and evidence go to the run folder, which keeps them and the snapshot across restarts; Claude reads the results and answers you.</desc>
+<desc>You ask Claude. Claude decides, within your instructions, and has the runner freeze a snapshot of your project. By default each Codex worker works on its own copy of that snapshot and is told not to change your live files; when you ask, a worker instead gets its own Git worktree or edits your live files. Replies and evidence go to the run folder, which keeps them and the snapshot across restarts; Claude reads the results and answers you.</desc>
 <style>
 text{font-family:"Helvetica Neue",Helvetica,Arial,"Liberation Sans","Nimbus Sans",sans-serif}
 rect,path,polygon,polyline,circle{stroke-width:1.5}
@@ -66,9 +66,9 @@ text{fill:#f0f6fc}
 <path class="k-store" style="fill:none" d="M74,321 A90,7 0 0 0 254,321"/>
 <text x="164" y="351.54" class="b" text-anchor="middle">Frozen snapshot</text>
 <text x="164" y="370.54" class="b" text-anchor="middle">of your project</text>
-<text x="164" y="389.54" class="s" text-anchor="middle">workers are told to</text>
-<text x="164" y="408.54" class="s" text-anchor="middle">leave your live files</text>
-<text x="164" y="427.54" class="s" text-anchor="middle">alone unless you ask</text>
+<text x="164" y="389.54" class="s" text-anchor="middle">workers are told not to</text>
+<text x="164" y="408.54" class="s" text-anchor="middle">change your live files</text>
+<text x="164" y="427.54" class="s" text-anchor="middle">unless you ask</text>
 <rect class="k-work" x="84" y="487" width="170" height="75" rx="6"/>
 <rect class="k-work" x="79" y="492" width="170" height="75" rx="6"/>
 <rect class="k-work" x="74" y="497" width="170" height="75" rx="6"/>

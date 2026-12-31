@@ -18,7 +18,7 @@ allowed-tools:
 
 You remain the orchestrator. Keep your host model, effort, and workflow settings.
 Codex is a task-shaped collaborator, not a fixed reviewer persona. It can
-investigate, reproduce, compare, test, research, or implement when authorized.
+investigate, reproduce, compare, test, research, or implement.
 
 ## Decide and frame
 
@@ -66,20 +66,20 @@ Run `--prune-runs` only on user request; add `--delete` only when they ask to de
 Write `request.json`, `roles.json`, and `context.md` into that directory. Derive a
 stable `task_id` and role ids from the present contribution. `instruction` is a list of
 short strings. Omit `execution` for the default: full access, fresh, required,
-`workspace: copy`. Nothing confines such a role to its copy, so name in the brief
-what it must not touch. `sandbox: read-only`, or `workspace-write` (writes only its
-workspace), also turns off command network and external tools unless named;
-`web_search: true` then adds cached search. Stage deciding evidence a copy lacks:
-a Git log or diff (it has no history), a device log. Pick
-`execution.workspace` per role: `copy` by default; `worktree` (own Git worktree) when
-the result should be a branch; `live` only when the user asks for direct edits to
-their working tree. Both need `authorization`.
+`workspace: copy`. Such a role may use what its copy lacks (secrets, packages, Git
+history) from the original project. Nothing confines it: name in the brief what it must
+not touch. `sandbox: read-only`, or `workspace-write` (writes only its workspace), also
+turns off command network and external tools unless named; `web_search: true` then adds
+cached search. Stage deciding evidence a role cannot reach: a device log, or a Git log
+for a restricted one. Pick `execution.workspace` per role: `copy` by default; `worktree`
+(own Git worktree) when the result should be a branch; `live` only when the user asks
+for direct edits to their working tree. Both need `authorization`.
 
 Pause overlapping writers during capture (it is not atomic). Git projects capture
 current tracked and non-ignored untracked bytes; non-Git projects need explicit relative
 `include` paths. `include: []` suits a context-only, copy-only question. Inspect
-recorded omissions (credential, configuration and cache paths; not a secret scan);
-missing dependencies are coverage gaps. Then run, in the foreground:
+recorded omissions (credential, configuration and cache paths; not a secret scan).
+Then run, in the foreground:
 
 ```bash
 python3 "${CLAUDE_PLUGIN_ROOT}/skills/codex-council/scripts/codex_council.py" --prepare 'ABS_RUNDIR' --skill-contract 7
@@ -105,7 +105,7 @@ variants): state needed project rules in the brief. Live and worktree roles load
 project's AGENTS.md and `.codex` natively (a worktree's as committed at HEAD).
 
 Fast mode: only on an explicit user request, set `"service_tier": "fast"` on the role,
-never by routing. It costs more usage. Omit it to inherit; never edit `config.toml`.
+never by routing. Omit it to inherit; never edit `config.toml`.
 
 ## Preflight, launch, follow
 
@@ -147,7 +147,7 @@ role's `reported_status` (its own claim, not verification). A transport exit, a 
 or agreement is not proof. Resolve disagreements with evidence or a discriminating
 check; preserve useful dissent and blocked checks. When a role names a check or access
 that would settle something consequential, run it or rerun the role with that access,
-asking the user where that needs authorization. Empirical work needs a baseline, a
+asking the user first if that widens access. Empirical work needs a baseline, a
 discriminating test, the actual result, and what remains unverified. Do not present a
 collaborator's review of its own proposed implementation as independent assurance. When
 the answer states what a collaborator observed (a value, an exit code, an error), quote

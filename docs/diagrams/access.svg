@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="408" height="680" viewBox="0 0 408 680" role="img">
 <title>What a worker may do</title>
-<desc>By default a worker has full access: no sandbox, the network and Codex's own tools. It starts in a private copy and is told to leave your files alone. If you ask for less, it can be read only, or run tests and experiments whose writes stay in the private copy; either can still use cached web search. Only if you say yes does a worker get its own Git worktree on a new branch, or work in your live files.</desc>
+<desc>By default a worker has full access: no sandbox, the network and Codex's own tools. It starts in a private copy and is told not to change your files. If you ask for less, it can be read only, or run tests and experiments whose writes stay in the private copy; either can still use cached web search. Only if you say yes does a worker get its own Git worktree on a new branch, or work in your live files.</desc>
 <style>
 text{font-family:"Helvetica Neue",Helvetica,Arial,"Liberation Sans","Nimbus Sans",sans-serif}
 rect,path,polygon,polyline,circle{stroke-width:1.5}
@@ -59,7 +59,7 @@ text{fill:#f0f6fc}
 <text x="204" y="121.54" class="b" text-anchor="middle">Full access</text>
 <text x="204" y="140.54" class="s" text-anchor="middle">no sandbox; network; Codex's own tools</text>
 <text x="204" y="159.54" class="s" text-anchor="middle">starts in a private copy and is told</text>
-<text x="204" y="178.54" class="s" text-anchor="middle">to leave your files alone</text>
+<text x="204" y="178.54" class="s" text-anchor="middle">not to change your files</text>
 <text x="368" y="84" class="n" text-anchor="end">By default</text>
 <rect class="k-work" x="38" y="262" width="332" height="56" rx="6"/>
 <text x="204" y="285.54" class="b" text-anchor="middle">Read only</text>

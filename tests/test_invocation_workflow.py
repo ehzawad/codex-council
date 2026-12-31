@@ -44,6 +44,7 @@ class RoleFixture:
     execution_overrides: tuple = ()
     task_id: str | None = None
     input_snapshot: str | None = None
+    source_root: str | None = None
     worktree: dict | None = None
 
 
@@ -1351,6 +1352,7 @@ class WorkflowTests(WorkspaceCase):
         self.assertEqual(bound[0].workdir, str(self.run / "workspaces/experiment"))
         self.assertEqual(observed, [bound[0].workdir])
         self.assertEqual(bound[0].task_id, plan["task_id"])
+        self.assertEqual(bound[0].source_root, str(self.source))
         self.assertTrue((self.run / "evidence/experiment/execution-policy.json").exists())
 
     def freshness(self):
@@ -2305,6 +2307,22 @@ class EvidenceTests(WorkspaceCase):
         directory.mkdir(mode=0o700)
         workspace.copy_workspace(self.baseline, target, snap)
         return snap, target, directory
+
+    def test_a_credential_file_a_role_leaves_is_listed_but_never_saved(self):
+        """A role may use the original project's secrets; one it copies into its
+        workspace all the same must not reach the retained evidence."""
+        base, work, evidence_dir = (self.base / name for name in ("b", "w", "e"))
+        for directory in (base, work, evidence_dir):
+            directory.mkdir(mode=0o700)
+        for name in (".env", ".env.local", "server.pem"):
+            (work / name).write_text("TOKEN=SECRET-SENTINEL\n")
+        (work / "result.txt").write_text("checked\n")
+        snapshot = {"files": {}, "include": None, "exclude": []}
+        result = evidence.collect_artifacts(base, work, snapshot, evidence_dir)
+        self.assertEqual([item["path"] for item in result["files"]], ["result.txt"])
+        self.assertEqual(set(result["omitted"]), {".env", ".env.local", "server.pem"})
+        self.assertNotIn("SECRET-SENTINEL", json.dumps(result)
+                         + (evidence_dir / "candidate.diff").read_text())
 
     def test_artifact_symlink_cannot_read_host_file(self):
         """Listed by path and kind; the target is never opened or hashed."""

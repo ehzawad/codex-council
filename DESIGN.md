@@ -180,40 +180,46 @@ own claim, never as verification.
 
 ## Execution policy
 
-Role names do not grant capabilities. Full access is the default (bypass, network and
-native external tools), so that a worker can run, fetch or look up what its question
-needs without a second round. The price is that nothing but its instructions confines it to
-its private copy, and that its failed attempts are never replayed automatically. A
-role that names a sandbox is restricted throughout: read-only, or workspace-write for
-writes in that role's cwd, with network and native tools off unless named. A live or
-worktree workspace still requires an authorization declaration, because it changes
-where the result lands. Bypass cannot enforce a network denial, so asking for both is
-refused. Native tools retain their own privileges, independent of command-network
-policy.
+Role names do not grant capabilities. Full access is the default (bypass, network
+and native external tools), so that a worker can run, fetch or look up what its
+question needs without a second round. The price is that nothing but its
+instructions confines it to its private copy, and that its failed attempts are never
+replayed automatically. A role that names a sandbox is restricted throughout:
+read-only, or workspace-write for writes in that role's cwd, with network and native
+tools off unless named. Bypass cannot enforce a network denial, so asking for both
+is refused. Native tools retain their own privileges, independent of command-network
+policy. A live or worktree workspace still requires an authorization declaration,
+because it changes where the result lands.
 
-For a restricted role, the adapter reads actual-cwd configuration, enumerates MCP
-names, then reads again with requested restrictions. It removes extra writable roots and implicit temporary
-write grants, sets non-interactive approval, ignores user and project execpolicy
-rules (an allow rule would run its command outside the sandbox), and, for a copy
-role, sends `project_root_markers=[]` so the copy is Codex's project root (a run
-inside a Git work tree, such as a dotfiles home, loads no AGENTS.md or `.codex`
-layer from above it). With external tools denied it turns memories off, empties
-notify, disables the examined external-tool features and subagents
-(`agents.enabled=false`, and `features.multi_agent_v2=false`, which would otherwise take
-precedence when the user turned it on), turns web search off or, for a role with
-`web_search: true`, to cached, and explicitly disables the discovered MCP servers by
-bare name. Wrong/unknown
-types, managed overrides or requirements, an unaddressable MCP name or an altered
-inventory block execution.
+The capture leaves known credential files out whatever the access, so the baseline
+and the copies do not hold them. A full-access copy or worktree role is instead told where
+the original project is, and how to use a secret, an installed package or (for a
+copy) the Git history from there without changing anything.
+
+For every role, the adapter reads the configuration of the actual cwd, reads it
+again with the settings the worker will send, and checks both against managed
+requirements. It sets non-interactive approval and, for a copy role, sends
+`project_root_markers=[]` so the copy is Codex's project root (a run inside a Git
+work tree, such as a dotfiles home, loads no AGENTS.md or `.codex` layer from above
+it). In a sandbox it also removes extra writable roots and implicit temporary write
+grants and ignores user and project execpolicy rules (an allow rule would run its
+command outside the sandbox). With external tools denied it turns memories off,
+empties notify, disables the examined external-tool features and subagents
+(`agents.enabled=false`, and `features.multi_agent_v2=false`, which would otherwise
+take precedence when the user turned it on), turns web search off or, for a role
+with `web_search: true`, to cached, and explicitly disables the discovered MCP
+servers by bare name. Wrong or unknown types, managed overrides or requirements, an
+unaddressable MCP name or an altered inventory block execution.
+
 Preflight reports the policy and the detached child reobserves it; --start repeats
 only the local contract, capture and selection-authoring checks before detaching.
 Launch setup publishes liveness between bounded metadata operations so long panels
 do not look like dead runners.
 
-A restricted role gets web search only when it asks for the cached kind, because a query
-can carry words from the project and a page can mislead; a full-access role is told both.
-The first configuration read
-leaves the search setting alone, which is how a user's `disabled` is seen and respected.
+A restricted role gets web search only when it asks for the cached kind, because a
+query can carry words from the project and a page can mislead; a full-access role is
+told both. The first configuration read leaves the search setting alone, which is
+how a user's `disabled` is seen and respected.
 
 There is a remaining check-to-exec window. Config observations are not a serving
 process attestation, and the command sandbox is not a sandbox of the entire Codex

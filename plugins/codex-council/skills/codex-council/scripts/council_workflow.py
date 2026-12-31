@@ -335,6 +335,7 @@ def bind_roles(run_dir: str, roles: list[Any], body: str, *, at_launch: bool,
             evidence_dir=str(directory / binding["evidence"]),
             execution_overrides=tuple(checked["overrides"]),
             task_id=plan["task_id"], input_snapshot=plan["snapshot"]["snapshot_id"],
+            source_root=plan["snapshot"]["source_root"],
             worktree=worktree and {**worktree, "root": str(directory / worktree["root"])},
         ))
     return bound, plan

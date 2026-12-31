@@ -521,6 +521,37 @@ class WorkflowCliTests(unittest.TestCase):
         self.assertEqual(keys["worktree"][2], "worktree")
         self.assertEqual(keys["copy"][:2], keys["live"][:2])
 
+    def test_only_an_unsandboxed_role_is_pointed_to_the_original_project(self):
+        """Its copy or worktree lacks secrets, packages and ignored files, so a check
+        that needs one uses the original; a restricted or live role is told nothing."""
+        role = codex_council.Role("r", "R", "Do it.", workdir="/w", task_id="t",
+                                  input_snapshot="s", source_root="/original/project")
+        worktree = {"branch": "codex-council/run/r", "base": "abc123"}
+
+        def prompt(**execution):
+            return codex_council._compose_prompt(dataclasses.replace(
+                role, execution={"sandbox": "bypass", "network": True,
+                                 "external_tools": "native", **execution},
+                worktree=worktree if execution.get("workspace") == "worktree" else None), "body")
+
+        rules = ("read or run it from the original project at /original/project, but "
+                 "change nothing there; what you judge is still the captured version.",
+                 "Give a secret only to the command that needs it: never print it, report it "
+                 "or save it to a file, and do not use it to change data in an outside "
+                 "service unless the context asks for that.")
+        for text, missing in (
+                (prompt(), "other files Git ignores and Git history are left out."),
+                (prompt(external_tools="deny"), "This copy holds only the files selected"),
+                (prompt(workspace="worktree"), "This worktree lacks the files Git ignores")):
+            for expected in (missing, *rules):
+                self.assertIn(expected, text)
+        for text in (prompt(workspace="live"),
+                     prompt(sandbox="read-only", network=False, external_tools="deny"),
+                     prompt(sandbox="workspace-write", network=False, external_tools="deny"),
+                     prompt(sandbox="workspace-write", workspace="worktree", network=False,
+                            external_tools="deny")):
+            self.assertNotIn("/original/project", text)
+
     def test_a_1_4_0_shaped_copy_run_serves_freshness_status_and_prune(self):
         allocated = self.cli("--new-run")
         self.assertEqual(allocated.returncode, 0, allocated.stderr)

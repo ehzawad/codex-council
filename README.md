@@ -4,7 +4,7 @@ Claude Code plugin that brings in **OpenAI Codex** as a second engineer. Claude 
 one or more Codex workers on your current task, they investigate, test, research or
 build on their own, and Claude weighs their evidence and gives you one answer.
 
-![How a council works: you ask Claude; Claude, deciding within your instructions, has the runner freeze a snapshot of your project; each Codex worker works on its own copy by default, or on its own Git worktree, and is told to leave your live files alone unless you ask; replies and evidence go to the run folder, which keeps them and the snapshot across restarts; Claude reads the results and answers you.](docs/diagrams/overview.svg)
+![How a council works: you ask Claude; Claude, deciding within your instructions, has the runner freeze a snapshot of your project; each Codex worker works on its own copy, or, when you ask, on its own Git worktree or your live files, which it is otherwise told not to change; replies and evidence go to the run folder, which keeps them and the snapshot across restarts; Claude reads the results and answers you.](docs/diagrams/overview.svg)
 
 ## Requirements
 
@@ -33,7 +33,7 @@ You can name a model, an effort level, the number of workers and what each shoul
 at. Without that, Claude decides. Claude may also offer or use a council when it could
 clearly change the next decision; no hook or timer starts one.
 
-![One council, step by step: a sequence diagram across You, Claude, the runner with its run folder, and the Codex workers. You ask; Claude has the runner create a new run folder, writes the brief into it and has the runner snapshot the files and store a copy per worker by default; Claude checks, then starts; the runner starts each worker on its own copy, or on a Git worktree, or, if you ask, on your live files, and each replies with evidence, which the runner saves to the run folder; Claude reads the results, checks freshness with the runner, weighs the evidence, and answers you.](docs/diagrams/council-sequence.svg)
+![One council, step by step: a sequence diagram across You, Claude, the runner with its run folder, and the Codex workers. You ask; Claude has the runner create a new run folder, writes the brief into it and has the runner snapshot the files and store a copy per worker by default; Claude checks, then starts; the runner starts each worker on its own copy or, if you ask, on a Git worktree or your live files, and each replies with evidence, which the runner saves to the run folder; Claude reads the results, checks freshness with the runner, weighs the evidence, and answers you.](docs/diagrams/council-sequence.svg)
 
 Each worker gives every claim in the brief a verdict (holds, fails or not settled), says
 what it checked, and ends with ready, blocked or failed. That is its own report: Claude
@@ -43,12 +43,12 @@ checks it before relying on it, and never applies a change automatically.
 
 **Workers have full access by default.** They run without a sandbox, use the network and
 Codex's own tools, and could read, change or delete any file your account can. Each
-starts in a private copy of your project and is told to leave your real files alone, but
+starts in a private copy of your project and is told not to change your real files, but
 nothing enforces that. If you want less, say so:
 
 > Use codex council, read-only, to review this migration.
 
-![What a worker may do, in three groups. By default: full access, with no sandbox, the network and Codex's own tools; it starts in a private copy and is told to leave your files alone. If you ask for less: read only, with no writes and no network for commands; tests and experiments, whose writes stay in the private copy; and web search on cached pages, added to either. Only if you say yes: its own Git worktree, where the result is a new branch, and your live files, where edits land in your project directly.](docs/diagrams/access.svg)
+![What a worker may do, in three groups. By default: full access, with no sandbox, the network and Codex's own tools; it starts in a private copy and is told not to change your files. If you ask for less: read only, with no writes and no network for commands; tests and experiments, whose writes stay in the private copy; and web search on cached pages, added to either. Only if you say yes: its own Git worktree, where the result is a new branch, and your live files, where edits land in your project directly.](docs/diagrams/access.svg)
 
 - **Restricted workers** also lose Codex's plugins, MCP servers and subagents. If the
   runner cannot confirm a restriction, it refuses to start instead of loosening it.
@@ -96,8 +96,11 @@ A continued thread keeps the model and effort it last ran on unless you name oth
   Write in the runs folder.
 - **Use trusted inputs.** A web page or file that misleads a full-access worker can do real
   damage. A read-only worker cannot write, but can still read other files on your machine.
-- **Left out of a copy.** Credential, configuration and agent-instruction files, ignored
-  files and Git history. This is not a secret scan. Raw logs can hold sensitive output.
+- **Secrets.** A copy leaves out credential, configuration and agent-instruction files,
+  installed packages, other ignored files and Git history (this is not a secret scan). A
+  full-access worker may use the originals in your project when a check needs them. It is
+  told never to print or save a secret, but whatever it does print goes to OpenAI and
+  stays in the raw logs. Tell Claude about any secret or service it must not use.
 - **Outdated answers.** Claude checks whether your files changed since the snapshot before
   using a result.
 

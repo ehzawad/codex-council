@@ -146,18 +146,29 @@ may promote cached search to live. It is refused with external_tools=native, whe
 user's own setting applies.
 
 **Full access** is the default: `sandbox: bypass`, `network: true` and
-`external_tools: native`. Codex then runs any command, uses the
-network, uses live web search (Codex's default under full access), and uses its own
-tools and subagents; a bypass role with external_tools deny is told instead which of
-these stay disabled. The prompt tells every bypass role to
-work autonomously (change files only where its instruction calls for that, verify its
-own result, and reconcile with other writers sharing its tree before reporting), to
-take a local change as far as a verified, reviewable result, and to stop and report
-blocked when a design decision is unsettled. A copy role is also told to keep its
-changes in its copy and never to change the live project, but nothing enforces that:
-it can read, change or delete whatever the user's account can. Where managed
-requirements forbid full access, preflight refuses: tell the user, and prepare a new
-run with a sandbox they allow. When the user limits access, never widen it.
+`external_tools: native`. Codex then runs any command, uses the network, uses live
+web search (Codex's default under full access), and uses its own tools and
+subagents; a bypass role with external_tools deny is told instead which of these
+stay disabled. The prompt tells every bypass role to work autonomously (change files
+only where its instruction calls for that, verify its own result, and reconcile with
+other writers sharing its tree before reporting), to take a local change as far as a
+verified, reviewable result, and to stop and report blocked when a design decision
+is unsettled. A copy role is also told to keep its changes in its copy.
+
+A copy or worktree lacks credential files, installed packages and other ignored
+files, and a copy has no Git history. A bypass role is therefore told where the
+original project is: when a check needs something left out, it may read or run it
+there, but change nothing. It is told to give a secret only to the command that
+needs it, never to print, report or save one, and not to use one to change data in
+an outside service unless the context asks for that. Nothing enforces these
+instructions: the role can read, change or delete whatever the user's account can,
+and what it prints goes to the provider and stays in the raw logs. Name in the brief
+any secret or service it must not use. Restricted roles are not pointed to the
+original project.
+
+Where managed requirements forbid full access, preflight refuses: tell the user, and
+prepare a new run with a sandbox they allow. When the user limits access, never
+widen it.
 
 **Limits:** config/read is evidence of configuration, not an OS attestation of a
 later worker. Configuration can change between checking and exec; an MCP inventory

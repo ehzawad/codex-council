@@ -144,6 +144,7 @@ class Role:
     execution_overrides: tuple = ()
     task_id: str | None = None
     input_snapshot: str | None = None
+    source_root: str | None = None  # the original project a copy or worktree came from
     worktree: dict | None = None  # a worktree role's bound repo, branch, base and root
     # Independent of model/effort provenance: only an explicit user request
     # may populate this field, including alongside a routed selection.
