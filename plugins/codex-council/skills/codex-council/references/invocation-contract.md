@@ -227,10 +227,11 @@ membership and provenance, never ranks.
 
 `service_tier` is an optional role field, not a selection mode. Set it only on an
 explicit user request (`"fast"` for fast mode); it takes the model/effort value
-grammar and may stand alone. Preflight and launch check it per role against the
-resolved model, or the proven native model when no model is sent, and refuse an
-unadvertised or unprovable tier with exit 2 (rules in
-[panel-design.md](panel-design.md)). It is sent as `-c service_tier="<value>"` on
+grammar and may stand alone on a fresh role. With `continuity: resume` the selection
+must send a model, even before the first saved thread, because a resumed thread can
+keep its own. Preflight and launch check the tier per role against the resolved
+model, or the proven native model when no model is sent, and refuse an unadvertised
+or unprovable tier with exit 2 (rules in [panel-design.md](panel-design.md)). It is sent as `-c service_tier="<value>"` on
 every invocation, resume included, and recorded as the sent value: `service_tier=`
 in the reply header, `sent_service_tier` in `result.json`. The launch's
 effective-configuration check is retained as `evidence/<key>/service-tier.json`.

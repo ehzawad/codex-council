@@ -244,8 +244,11 @@ turn starts during model or policy discovery.
 A service tier (fast mode) is set only on an explicit user request, never by
 routing. Preflight and launch check it against the tiers advertised for the
 resolved model, or the proven native model when no model is sent, and refuse with
-exit 2 when it is not advertised or cannot be proven; both also read effective
-configuration with the worker's overrides to confirm the model and tier hold.
+exit 2 when it is not advertised or cannot be proven. A resumed thread can keep a
+model of its own, and the thread is looked up only later, under the role lock, so a
+tiered resume must send a model even before its first thread. Both stages also read
+effective configuration with the worker's overrides, and there confirm the model and
+tier and repeat the permission and managed-requirements checks.
 Nothing ranks ids, versions, recommended markers, or reputation.
 Report values describe what was sent, not an attestation of what served a turn.
 

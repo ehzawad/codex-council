@@ -283,6 +283,7 @@ def inspect_policy(root: str, policy: ExecutionPolicy, *,
 
 
 def inspect_service_tier(root: str, overrides: tuple[str, ...], *,
+                         policy: ExecutionPolicy,
                          model: str | None, effort: str | None, tier: str,
                          native_model: str | None) -> dict[str, Any]:
     """Observe the final invocation's model/tier, including managed layers.
@@ -300,7 +301,12 @@ def inspect_service_tier(root: str, overrides: tuple[str, ...], *,
     if effort is not None:
         settings.append(f'model_reasoning_effort="{effort}"')
     settings.append(f'service_tier="{tier}"')
-    observed, _ = _read_config(root, tuple(settings))
+    observed, requirements = _read_config(root, tuple(settings))
+    validate_requirements(requirements, policy)
+    # Use the inventory disabled by config_overrides, not the final read's
+    # potentially changed set. MCP_NAME excludes dots.
+    names = tuple(item.split(".")[1] for item in overrides if item.startswith("mcp_servers."))
+    validate_observed(observed, policy, names)
     expected_model = model or native_model
     if expected_model is None or observed.get("model") != expected_model:
         raise ServiceTierOverridden(

@@ -61,7 +61,10 @@ source-layer defaults survived relocation.
 
 Fast mode is a separate, explicit user request: add `"service_tier": "fast"` to a
 role only when the user asks. It may join any selection mode, or stand alone (no
-model, effort or selection) to keep the native model settings. Routing never sets or
+model, effort or selection) to keep the native model settings. With
+`continuity: resume` it needs a selection that sends a model (a user model pin,
+routed or native_effort), because a resumed thread can keep its own; if the model is
+unclear, ask the user rather than dropping the tier. Routing never sets or
 changes a tier; omission keeps the user's own tier. Fast costs more usage and
 depends on the model and account.
 
@@ -71,7 +74,8 @@ pin, a tier needs a catalog entry for the resolved model, or a proven native mod
 when no model is sent. Preflight and launch refuse an unadvertised or unprovable
 tier with exit 2, also after a routing fallback; a snapshot without tier metadata
 needs a fresh `--discover`. Both also read the effective configuration with the
-worker's overrides to catch a managed layer replacing its model or tier. That is
+worker's overrides to catch a layer that replaces the model or tier or loosens the
+role's permissions. That is
 configuration evidence, not the tier that serves the turn. Replies and reports
 record the sent value (`fast`, not `priority`); `result.json` has
 `sent_service_tier`. Overrides are per invocation, resume included, and never change

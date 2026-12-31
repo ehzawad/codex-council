@@ -46,7 +46,8 @@ checks it before relying on it, and never applies a change automatically.
 - **Web search** is Codex's cached search and is off unless Claude turns it on for a
   worker. If your Codex configuration disables web search, the run is refused.
 - **Worktree** results arrive on a branch named `codex-council/<run>/<role>`.
-- **Fast mode** is used only when you ask for it, and costs more usage.
+- **Fast mode** is used only when you ask for it, and costs more usage. With a continued
+  thread it needs a named model.
 - Your Codex configuration and Claude's own model settings are never edited.
 - If the runner cannot confirm a restriction, it refuses to start instead of loosening it.
 

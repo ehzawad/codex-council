@@ -612,7 +612,7 @@ def _validate_selection_authoring(roles, planning, planning_problem,
 def _validate_service_tier(role, decision, evidence, problem=None):
     """Fail closed on an opt-in tier; never drop it through routing fallback.
 
-    Check the resolved dispatch model, or the proven current native model.
+    Check the resolved dispatch model, or for fresh runs the proven native model.
     Catalog gaps elsewhere and routing=off do not prevent this exact check.
     A pin suppresses managed new-thread defaults; effective-config inspection
     separately verifies that higher-precedence layers let its model/tier hold.
@@ -620,7 +620,12 @@ def _validate_service_tier(role, decision, evidence, problem=None):
     is missing evidence, so it asks for a new --discover. A launch snapshot
     is not retained on this exit, so the refusal names discovery's problems.
     """
-    if evidence is None or evidence["status"] != "ok":
+    # The continuity lock and thread lookup come after selection. Even a
+    # first run can find a thread then, with a model different from native.
+    if decision.dispatch_model is None and (role.execution or {}).get("continuity") == "resume":
+        gap = ("continuity 'resume' needs a selection that sends a model, even before "
+               "the first saved thread, because a resumed thread can keep its own")
+    elif evidence is None or evidence["status"] != "ok":
         if evidence is not None:
             problem = ", ".join(evidence["problems"])
         gap = f"discovery unavailable ({problem or 'no detail recorded'})"
