@@ -73,9 +73,6 @@ external services are not reproduced.
       "Reproduce the baseline, try the smallest discriminating experiment, and retain evidence."
     ],
     "execution": {
-      "sandbox": "workspace-write",
-      "network": false,
-      "external_tools": "deny",
       "continuity": "fresh",
       "required": true
     }
@@ -94,17 +91,19 @@ fabricated token bill.
 
 ## Capabilities and trust
 
-`execution` is independent of the role's label or instructions:
+`execution` is independent of the role's label or instructions. A role that names no
+sandbox has full access. Naming `read-only` or `workspace-write` restricts the whole
+role: network and external_tools then default to false and deny.
 
 | Field | Default | Meaning |
 |---|---|---|
-| sandbox | read-only | Command sandbox: read-only, workspace-write, or explicitly authorized bypass. |
-| network | false | Command-network request. `true` requires workspace-write or bypass and an authorization; read-only requires false. Bypass cannot enforce false and requires true explicitly. |
-| external_tools | deny | Disable apps/plugins/browser/computer/hooks/subagents/web, memories, the notify program, installer and remote-plugin features, and configured MCP servers, or explicitly authorize native integrations. |
-| web_search | false | `true` turns on Codex's cached web search for a role with external_tools=deny; no authorization needed. The role's commands keep their own network setting. |
+| sandbox | bypass | Command sandbox: bypass (none), workspace-write or read-only. |
+| network | true; false in a sandbox | Command network. read-only requires false. Bypass cannot enforce false, so false needs a sandbox. |
+| external_tools | native; deny in a sandbox | native leaves the user's own Codex tools as configured. deny disables apps/plugins/browser/computer/hooks/subagents/web, memories, the notify program, installer and remote-plugin features, and configured MCP servers. |
+| web_search | false | `true` turns on Codex's cached web search for a role with external_tools=deny. The role's commands keep their own network setting. |
 | continuity | fresh | Resume only when this task's earlier thread is useful. |
 | required | true | Missing/failed contribution or missing evidence makes required coverage incomplete. |
-| authorization | absent | Required explanation of user permission for bypass/network/native external tools or a live or worktree workspace. |
+| authorization | absent | Required explanation of user permission for a live or worktree workspace. |
 | workspace | copy | `copy`: a private copy of the capture in the run directory. `worktree`: a Git worktree on its own new branch. `live`: the captured source_root itself. worktree and live need workspace-write or bypass and an authorization; a read-only role is copy only. |
 
 Workspace-write permits writes to that role's cwd (its copy, its worktree, or the
@@ -146,25 +145,42 @@ wrong, outdated or hostile, so check the quotes that decide something. With bypa
 may promote cached search to live. It is refused with external_tools=native, where the
 user's own setting applies.
 
-**Full access** is `sandbox: bypass`, `network: true`, `external_tools: native` and
-an `authorization`; it needs no other key. Codex then runs any command, uses the
-network, uses live web search (Codex's default under full access), and uses its own
-tools and subagents; a bypass role with external_tools deny is told instead which of
-these stay disabled. The prompt tells every bypass role to
-work autonomously (implement, verify its own result, and reconcile with other
-writers sharing its tree before reporting), to take a local change as far as a
+**Full access** is the default: `sandbox: bypass`, `network: true` and
+`external_tools: native`. Codex then runs any command, uses the network, uses live
+web search (Codex's default under full access), and uses its own tools and
+subagents; a bypass role with external_tools deny is told instead which of these
+stay disabled. The prompt tells every bypass role to work autonomously (change files
+only where its instruction calls for that, verify its own result, and reconcile with
+other writers sharing its tree before reporting), to take a local change as far as a
 verified, reviewable result, and to stop and report blocked when a design decision
-is unsettled. Use full access only when the user explicitly asks for it.
+is unsettled. A copy role is also told to keep its changes in its copy.
+
+A copy lacks credential files, installed packages, other ignored files and Git
+history; a worktree lacks what Git ignores, but holds a credential file that is
+committed. A bypass role is therefore told where the original project is: when a
+check needs something left out, it may read or run it there, but change nothing.
+Every bypass role, live ones included, is told to give a secret only to the command
+that needs it, never to print, report or save one or write it into a command line or
+commit message, and not to use one to change data in an outside service unless the
+context asks for that. Nothing enforces these instructions: the role can read,
+change or delete whatever the user's account can, and what it prints goes to the
+provider and stays in the raw logs. Name in the brief any secret or service it must
+not use. Restricted roles are not pointed to the original project.
+
+Where managed requirements forbid full access, preflight refuses: tell the user, and
+prepare a new run with a sandbox they allow. When the user limits access, never
+widen it.
 
 **Limits:** config/read is evidence of configuration, not an OS attestation of a
-later worker. Configuration can change between checking and exec; an MCP inventory
-change in that window fails the worker with a message saying so. The command
-sandbox is not a sandbox around the entire Codex process, does not promise to
-hide the rest of HOME, and cannot authenticate the user's permission from an
-orchestrator-written `authorization` string. Native external tools have their own
-privileges and may use network independently of the command sandbox. Bypass grants
-unrestricted local capability. Run trusted inputs only, and validate actual denial
-behavior with the opt-in live tests before relying on a particular host setup.
+later worker. Configuration can change between checking and exec; an MCP server
+removed in that window fails the worker with a message saying so, but one added in
+it is not noticed and stays enabled. The command sandbox is not a sandbox around the
+entire Codex process, does not promise to hide the rest of HOME, and cannot
+authenticate the user's permission from an orchestrator-written `authorization`
+string. Native external tools have their own privileges and may use network
+independently of the command sandbox. Bypass grants unrestricted local capability.
+Run trusted inputs only, and validate actual denial behavior with the opt-in live
+tests before relying on a particular host setup.
 
 ## Prepare, discover, then resolve
 
@@ -179,7 +195,7 @@ its run directory; never repair or reuse it, but allocate a new one with
 **copy** (default): an independent writable copy for Git and non-Git projects, with
 no shared Git metadata or hardlinks. Git-dependent build/version commands can fail
 without .git; record this as an environment gap, not proof of a source-code bug.
-Dependencies and external state need explicit, authorized setup and must be
+Dependencies and external state need explicit setup and must be
 identified in the evidence.
 
 **worktree**: source_root must be inside a Git work tree whose HEAD is a commit;
@@ -227,10 +243,11 @@ membership and provenance, never ranks.
 
 `service_tier` is an optional role field, not a selection mode. Set it only on an
 explicit user request (`"fast"` for fast mode); it takes the model/effort value
-grammar and may stand alone. Preflight and launch check it per role against the
-resolved model, or the proven native model when no model is sent, and refuse an
-unadvertised or unprovable tier with exit 2 (rules in
-[panel-design.md](panel-design.md)). It is sent as `-c service_tier="<value>"` on
+grammar and may stand alone on a fresh role. With `continuity: resume` the selection
+must send a model, even before the first saved thread, because a resumed thread can
+keep its own. Preflight and launch check the tier per role against the resolved
+model, or the proven native model when no model is sent, and refuse an unadvertised
+or unprovable tier with exit 2 (rules in [panel-design.md](panel-design.md)). It is sent as `-c service_tier="<value>"` on
 every invocation, resume included, and recorded as the sent value: `service_tier=`
 in the reply header, `sent_service_tier` in `result.json`. The launch's
 effective-configuration check is retained as `evidence/<key>/service-tier.json`.

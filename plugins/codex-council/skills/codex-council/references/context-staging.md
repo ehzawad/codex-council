@@ -15,7 +15,9 @@ rather than recalling it.
 A Codex thread does not inherit the host conversation. After host compaction,
 reread durable decisions and relevant live artifacts; acknowledge missing history.
 Provide file-relative locations within the captured input scope rather than asking
-a worker to follow historical absolute paths back into the changing live tree.
+a worker to follow historical absolute paths back into the changing live tree. Only an
+unsandboxed role is pointed to the original project, for what its copy lacks (secrets,
+installed packages, Git history); name any secret or service it must not use.
 
 Choose capture scope from the question, including the tests, configurations and
 fixtures needed to decide it. Git tracked/untracked selection is a convenience,

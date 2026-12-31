@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="408" height="1054" viewBox="0 0 408 1054" role="img">
 <title>One council, step by step</title>
-<desc>UML sequence diagram with lifelines You, Claude, Runner and run folder, and Codex workers. You ask Claude. Claude asks the runner for a new run, and the runner creates the run folder. Claude writes the brief into it and asks the runner to snapshot the files; the runner stores the snapshot and, by default, a copy per worker. Claude checks, then starts; the runner starts each worker on its own copy, or on a Git worktree, or, if you ask, on your live files; each worker replies with evidence, which the runner saves to the run folder. Claude reads the results, checks freshness with the runner, weighs the evidence, and answers you.</desc>
+<desc>UML sequence diagram with lifelines You, Claude, Runner and run folder, and Codex workers. You ask Claude. Claude asks the runner for a new run, and the runner creates the run folder. Claude writes the brief into it and asks the runner to snapshot the files; the runner stores the snapshot and, by default, a copy per worker. Claude checks, then starts; the runner starts each worker on its own copy or, if you ask, on a Git worktree or your live files; each worker replies with evidence, which the runner saves to the run folder. Claude reads the results, checks freshness with the runner, weighs the evidence, and answers you.</desc>
 <style>
 text{font-family:"Helvetica Neue",Helvetica,Arial,"Liberation Sans","Nimbus Sans",sans-serif}
 rect,path,polygon,polyline,circle{stroke-width:1.5}
@@ -107,12 +107,12 @@ text{fill:#f0f6fc}
 <text x="174" y="522" class="s" text-anchor="middle">then start</text>
 <polyline class="ln" points="230,667 336,667"/>
 <polygon class="hd" points="334,672 344,667 334,662"/>
-<rect class="bd" x="233.02" y="546.8" width="107.95" height="115.7" rx="3"/>
+<rect class="bd" x="231.27" y="546.8" width="111.46" height="115.7" rx="3"/>
 <text x="287" y="561" class="s" text-anchor="middle">start each</text>
 <text x="287" y="580" class="s" text-anchor="middle">worker on its</text>
-<text x="287" y="599" class="s" text-anchor="middle">own copy, or</text>
-<text x="287" y="618" class="s" text-anchor="middle">a Git worktree,</text>
-<text x="287" y="637" class="s" text-anchor="middle">or, if you ask,</text>
+<text x="287" y="599" class="s" text-anchor="middle">own copy or,</text>
+<text x="287" y="618" class="s" text-anchor="middle">if you ask, on a</text>
+<text x="287" y="637" class="s" text-anchor="middle">Git worktree or</text>
 <text x="287" y="656" class="s" text-anchor="middle">your live files</text>
 <polyline class="ln dash" points="344,725 230,725"/>
 <polyline class="ln" points="240,720 230,725 240,730"/>

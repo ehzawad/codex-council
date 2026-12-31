@@ -460,20 +460,19 @@ def overview() -> Diagram:
         "overview", WIDTH, "How a council works",
         "You ask Claude. Claude decides, within your instructions, and has the runner "
         "freeze a snapshot of your project. By default each Codex worker works on its own copy "
-        "of that snapshot; a worker may instead get its own Git worktree or, when you ask, "
-        "edit your live files. Replies and evidence go to the run "
+        "of that snapshot and is told not to change your live files; when you ask, a "
+        "worker instead gets its own Git worktree or edits your live files. Replies and evidence go to the run "
         "folder, which keeps them and the snapshot across restarts; Claude reads the "
-        "results and answers you. Optional, experimental notes of Claude's position can "
-        "be kept beside Claude; they are never required.")
-    x, w, narrow = 24, 206, 180
-    down, up = 48, 222  # the forward lane; the return lane, clear of the narrow shapes
+        "results and answers you.")
+    x, w, narrow = 74, 206, 180
+    down, up = x + 24, x + 198  # the forward lane; the return lane, clear of the narrow shapes
 
     you = d.node(x, 64, w, ["*You", "_set the goal", "_and the limits"], "you", "person")
     claude = d.node(x, you.bottom + GAP, w,
                     ["*Claude", "decides, within your", "instructions"], "claude")
     snap = d.node(x, claude.bottom + GAP, narrow,
-                  ["*Frozen snapshot", "*of your project", "_workers edit your",
-                   "_live files only", "_when you ask"], "store", "store")
+                  ["*Frozen snapshot", "*of your project", "_workers are told not to",
+                   "_change your live files", "_unless you ask"], "store", "store")
     workers = d.node(x, snap.bottom + GAP + 6, narrow - 10,
                      ["*Codex workers", "_each on its own", "_copy or worktree"], "work", "stack")
     folder = d.node(x, workers.bottom + GAP + 10, w,
@@ -496,12 +495,36 @@ def overview() -> Diagram:
     d.step(up + 10, between(claude, folder), 5, ["results"])
     d.line((up, claude.top), (up, you.bottom))
     d.step(up + 10, between(you, claude), 6, ["answer"])
+    return d
 
-    # Level with Claude's top, so it hangs clear of the answer step above.
-    note = d.node(claude.right + 18, claude.top, WIDTH - 24 - claude.right - 18,
-                  ["*Optional notes", "*of Claude's", "*position", "_experimental;",
-                   "_never required"], "frame", "note", dashed=True)
-    d.line((claude.right, claude.cy), (note.left, claude.cy), dashed=True, head=None)
+
+def access() -> Diagram:
+    d = Diagram(
+        "access", WIDTH, "What a worker may do",
+        "By default a worker has full access: no sandbox, the network and Codex's own tools. "
+        "It starts in a private copy and is told not to change your files. If you ask for "
+        "less, it can be read only, or run tests and experiments whose writes stay in the "
+        "private copy; either can still use cached web search. Only if you say yes does a "
+        "worker get its own Git worktree on a new branch, or work in your live files.")
+    x, w, inset, gap = 24, WIDTH - 48, 14, 10
+
+    def group(y, name, rows):
+        at = y + 36
+        for kind, *lines in rows:
+            at = d.node(x + inset, at, w - 2 * inset, lines, kind).bottom + gap
+        d.frame(x, y, w, at - gap + inset - y, name)
+        return at - gap + inset
+
+    bottom = group(62, "By default", [
+        ("stop", "*Full access", "_no sandbox; network; Codex's own tools",
+         "_starts in a private copy and is told", "_not to change your files")])
+    bottom = group(bottom + 20, "If you ask for less", [
+        ("work", "*Read only", "_no writes, no network for commands"),
+        ("work", "*Tests and experiments", "_writes stay in the private copy"),
+        ("work", "*Web search", "_cached pages, added to either")])
+    group(bottom + 20, "Only if you say yes", [
+        ("store", "*Its own Git worktree", "_the result is a new branch"),
+        ("warn", "*Your live files", "_edits land in your project directly")])
     return d
 
 
@@ -510,7 +533,7 @@ def run_lifecycle() -> Diagram:
         "run-lifecycle", WIDTH, "Life of a run",
         "UML state machine of one run folder. Claude asks for a new run (Created). Claude "
         "writes the brief and the runner freezes your files (Snapshot taken). If the check "
-        "fails, change model, effort or selection and check again, or leave the run for a "
+        "fails, change a model setting and check again, or leave the run for a "
         "new one. Once the check passes (Checked), start makes it Running. It ends Finished "
         "when the workers finish or the runner fails (--status reports done or aborted), "
         "Stopped when cancelled or shut down cleanly (interrupted), or Runner gone when "
@@ -527,8 +550,8 @@ def run_lifecycle() -> Diagram:
     snap = d.node(spine - sw / 2, created.bottom + 72, sw,
                   ["*Snapshot taken", "_your files, frozen"], shape="round")
     fix = d.node(snap.right + 56, snap.top, 150,  # the gap fits "check" over "fails"
-                 ["*Needs a fix", "_change model,", "_effort or selection,",
-                  "_or leave it for", "_a new run"], "warn", "round")
+                 ["*Needs a fix", "_change a model", "_setting, or leave",
+                  "_it for a new run"], "warn", "round")
     checked = d.node(spine - sw / 2, snap.bottom + 62, sw, ["*Checked", "_ready to start"],
                      shape="round")
     waiting = d.frame(24, top, WIDTH - 48, max(checked.bottom, fix.bottom) + 18 - top,
@@ -590,8 +613,8 @@ def council_sequence() -> Diagram:
         "workers. You ask Claude. Claude asks the runner for a new run, and the runner "
         "creates the run folder. Claude writes the brief into it and asks the runner to "
         "snapshot the files; the runner stores the snapshot and, by default, a copy per "
-        "worker. Claude checks, then starts; the runner starts each worker on its own copy, "
-        "or on a Git worktree, or, if you ask, on your live files; each worker "
+        "worker. Claude checks, then starts; the runner starts each worker on its own copy "
+        "or, if you ask, on a Git worktree or your live files; each worker "
         "replies with evidence, which the runner saves to the run folder. Claude reads the "
         "results, checks freshness with the runner, weighs the evidence, and answers you.")
     xs = [40, 118, 230, 344]
@@ -612,8 +635,8 @@ def council_sequence() -> Diagram:
         (claude, runner, ["snapshot", "the files"]),
         (runner, runner, ["store the", "snapshot", "and a copy", "per worker", "by default"]),
         (claude, runner, ["check,", "then start"]),
-        (runner, workers, ["start each", "worker on its", "own copy, or", "a Git worktree,",
-                           "or, if you ask,", "your live files"]),
+        (runner, workers, ["start each", "worker on its", "own copy or,", "if you ask, on a",
+                           "Git worktree or", "your live files"]),
         (workers, runner, ["replies and", "evidence"], reply),
         (runner, runner, ["save to the", "run folder"]),
         (claude, runner, ["read the", "results"]),
@@ -719,7 +742,7 @@ def continuity() -> Diagram:
     return d
 
 
-DIAGRAMS = (overview, run_lifecycle, council_sequence, continuity)
+DIAGRAMS = (overview, access, run_lifecycle, council_sequence, continuity)
 
 
 def main(argv=None) -> int:

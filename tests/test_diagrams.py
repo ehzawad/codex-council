@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DIAGRAMS = ROOT / "docs/diagrams"
 GENERATOR = DIAGRAMS / "generate.py"
-NAMES = ("overview", "run-lifecycle", "council-sequence", "continuity")
+NAMES = ("overview", "access", "run-lifecycle", "council-sequence", "continuity")
 SVG = "http://www.w3.org/2000/svg"
 # github.com's README column on a 390px phone: a 16px gutter, a 1px border and
 # 16px padding on each side.

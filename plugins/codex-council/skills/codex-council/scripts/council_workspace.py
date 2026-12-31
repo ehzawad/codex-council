@@ -29,17 +29,19 @@ from pathlib import Path, PurePosixPath
 from typing import Any, Iterator
 
 SCHEMA = "codex-council/workspace@1"
-# These are omitted even when a broad include contains them. Explicitly staging
-# a reviewed, sanitized fixture is preferable to copying credentials or caches.
+# These are omitted even when a broad include contains them, in any letter case: on
+# a case-insensitive filesystem .ENV is .env. Explicitly staging a reviewed,
+# sanitized fixture is preferable to copying credentials or caches.
 OMIT_DIRS = frozenset({
     ".git", ".hg", ".svn", ".codex", ".claude", ".agents", ".ssh", ".aws",
     ".azure", ".gcloud", ".venv", "venv", "node_modules", "__pycache__",
     ".pytest_cache", ".mypy_cache", ".ruff_cache",
 })
-OMIT_FILES = frozenset({".env", ".netrc", ".npmrc", "id_rsa", "id_ed25519"})
+OMIT_FILES = frozenset({".env", ".netrc", ".npmrc", ".pypirc", ".pgpass",
+                        ".git-credentials", "credentials.json", "id_rsa", "id_dsa",
+                        "id_ecdsa", "id_ed25519"})
 # Agent instruction files Codex or Claude Code read from a working tree, at any
-# depth; compared case-insensitively because a case-insensitive filesystem
-# resolves agents.md as AGENTS.md.
+# depth.
 OMIT_INSTRUCTION_FILES = frozenset({"agents.md", "agents.override.md", "claude.md",
                                     "claude.local.md"})
 CHUNK = 1024 * 1024
@@ -192,11 +194,11 @@ def relative_path(value: str, *, allow_dot: bool = False) -> str:
 
 
 def _omission(name: str, exclude: list[str]) -> str | None:
-    parts = PurePosixPath(name).parts
+    parts = PurePosixPath(name.casefold()).parts
     if any(part in OMIT_DIRS for part in parts):
         return "agent configuration, credentials, VCS metadata, or cache"
     leaf = parts[-1] if parts else ""
-    if leaf.casefold() in OMIT_INSTRUCTION_FILES:
+    if leaf in OMIT_INSTRUCTION_FILES:
         return "agent instruction file"
     if (leaf in OMIT_FILES or (leaf.startswith(".env.")
                               and leaf not in (".env.example", ".env.sample"))
@@ -684,7 +686,7 @@ def verify_tree(root: Path, expected: dict[str, Any], dirs: list[str]) -> None:
             path = Path(directory) / name
             if path.is_symlink():
                 raise WorkspaceError(f"unexpected symlink: {path}")
-            if name in OMIT_DIRS:
+            if name.casefold() in OMIT_DIRS:
                 raise WorkspaceError(f"unexpected control/cache directory: {path}")
         for name in files:
             names.add((Path(directory) / name).relative_to(root).as_posix())

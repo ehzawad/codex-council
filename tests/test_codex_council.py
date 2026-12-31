@@ -4462,7 +4462,7 @@ class RolesRewriteRecoveryTests(unittest.TestCase):
             "bad-execution-type": json.dumps([
                 {**_role_json("a", "A"), "execution": "bypass"}]),
             "unauthorized-execution": json.dumps([
-                {**_role_json("a", "A"), "execution": {"sandbox": "bypass"}}]),
+                {**_role_json("a", "A"), "execution": {"workspace": "live"}}]),
             "duplicate-id": json.dumps(
                 [_role_json("a", "A"), _role_json("a", "A2")]),
         }

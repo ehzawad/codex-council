@@ -56,7 +56,7 @@ class DocumentationContractTests(unittest.TestCase):
         panels = [json.loads(block) for block in blocks if isinstance(json.loads(block), list)]
         self.assertEqual(len(panels), 1)
         roles = codex_council._parse_roles_json(json.dumps(panels[0]))
-        self.assertEqual(roles[0].execution["sandbox"], "workspace-write")
+        self.assertEqual(roles[0].execution["sandbox"], "bypass")
 
     def test_relative_markdown_links_point_at_existing_files(self):
         documents = [SKILL, ROOT / "README.md", ROOT / "DESIGN.md", *REFERENCES.glob("*.md")]

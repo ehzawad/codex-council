@@ -1,8 +1,8 @@
 {
   "name": "codex-council",
   "displayName": "Codex Council",
-  "version": "1.6.0",
-  "description": "Adaptive, on-demand Codex collaboration for Claude Code with captured inputs, disposable experiments, explicit execution permissions, and evidence-based reconciliation.",
+  "version": "2.0.0",
+  "description": "Adaptive, on-demand Codex collaboration for Claude Code with captured inputs, disposable experiments, and evidence-based reconciliation. Workers have full access by default (no sandbox, network, Codex's own tools); ask for read-only to restrict them.",
   "author": {
     "name": "ehzawad"
   },

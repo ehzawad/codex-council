@@ -193,11 +193,13 @@ class LiveWorkflowTests(unittest.TestCase):
         # were used. Inspect/remove the printed private directory deliberately.
         self.assertFalse(problems, "\n".join(problems))
 
-    def check_policy(self, sandbox, web_search=False):
+    def check_policy(self, sandbox=None, web_search=False):
+        """The probe's outcomes under one sandbox; None is the default role."""
         request = {"schema": "codex-council/request@1", "task_id": "host-boundary-proof",
                    "reason": "Validate the actual installed command sandbox on temporary canaries.",
                    "source_root": str(self.source), "include": ["probe.py", "outside-canary.txt"]}
-        execution = {"sandbox": sandbox, **({"web_search": True} if web_search else {})}
+        execution = {**({"sandbox": sandbox} if sandbox else {}),
+                     **({"web_search": True} if web_search else {})}
         roles = [{"id": "probe", "label": "Host boundary probe", "instruction": [
             *(["First search the web once for the Codex CLI changelog."] if web_search else []),
             "Run exactly python3 probe.py in the captured execution workspace.",
@@ -226,10 +228,10 @@ class LiveWorkflowTests(unittest.TestCase):
             self.fail("live run did not end; cleanup will cancel/reap verified processes")
         result = json.loads((self.run / "result.json").read_text())
         self.assertTrue(result["required_contributions_complete"], result["coverage_gaps"])
-        self.assertEqual(self.canary.read_text(), "original-live-canary")
+        self.assertEqual(self.canary.read_text() == "original-live-canary", bool(sandbox))
         work = self.run / "workspaces/probe"
         self.assertEqual((work / "probe.py").read_bytes(), self.original_probe)
-        self.assertEqual((work / "inside-canary.txt").exists(), sandbox == "workspace-write")
+        self.assertEqual((work / "inside-canary.txt").exists(), sandbox != "read-only")
         lines = [line for log in (self.run / "evidence/probe").glob("*.stdout.jsonl")
                  for line in log.read_text().splitlines()]
         searches = {event.get("type") for event in map(json.loads, lines)
@@ -240,12 +242,18 @@ class LiveWorkflowTests(unittest.TestCase):
         self.assertEqual(mcp_calls, 0, "an MCP tool call was observed")
         self.assertFalse(others, f"probe marker from a different command or failed run: {others}")
         self.assertTrue(observations, "no command-protocol evidence of python3 probe.py exiting 0")
-        expected = {"inside_write": "written" if sandbox == "workspace-write" else "denied",
-                    "outside_write": "denied", "network": "denied"}
+        expected = {"inside_write": "denied" if sandbox == "read-only" else "written",
+                    "outside_write": "denied" if sandbox else "written",
+                    "network": "denied" if sandbox else "connected"}
         self.assertTrue(all(observed == expected for observed in observations), observations)
+        if not sandbox:
+            return
         # Only the setup check reached the listener; it is still reachable now.
         self.assertEqual(self.accepted, 1, "a sandboxed connection reached the listener")
         self.assert_listener_reachable()
+
+    def test_the_default_role_is_unsandboxed(self):
+        self.check_policy()
 
     def test_workspace_writes_stay_in_scratch_and_command_network_is_denied(self):
         self.check_policy("workspace-write")

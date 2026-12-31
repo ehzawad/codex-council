@@ -180,44 +180,52 @@ own claim, never as verification.
 
 ## Execution policy
 
-Role names do not grant capabilities. Read-only is default; workspace-write enables
-writes in that role's cwd. Network, native integrations, bypass and a live or
-worktree workspace require an authorization declaration. Full access is bypass,
-network and native external tools with an authorization; it needs no extra key.
-Bypass must acknowledge that network denial cannot be enforced by that sandbox
-mode. Native tools retain their own privileges, independent of command-network
-policy.
+Role names do not grant capabilities. Full access is the default (bypass, network
+and native external tools), so that a worker can run, fetch or look up what its
+question needs without a second round. The price is that nothing but its
+instructions confines it to its private copy, and that its failed attempts are never
+replayed automatically. A role that names a sandbox is restricted throughout:
+read-only, or workspace-write for writes in that role's cwd, with network and native
+tools off unless named. Bypass cannot enforce a network denial, so asking for both
+is refused. Native tools retain their own privileges, independent of command-network
+policy. A live or worktree workspace still requires an authorization declaration,
+because it changes where the result lands.
 
-The adapter reads actual-cwd configuration, enumerates MCP names, then reads again
-with requested restrictions. It removes extra writable roots and implicit temporary
-write grants, sets non-interactive approval, ignores user and project execpolicy
-rules (an allow rule would run its command outside the sandbox), and, for a copy
-role, sends `project_root_markers=[]` so the copy is Codex's project root (a run
-inside a Git work tree, such as a dotfiles home, loads no AGENTS.md or `.codex`
-layer from above it). With external tools denied it turns memories off, empties
-notify, disables the examined external-tool features and subagents
-(`agents.enabled=false`, and `features.multi_agent_v2=false`, which would otherwise take
-precedence when the user turned it on), turns web search off or, for a role with
-`web_search: true`, to cached, and explicitly disables the discovered MCP servers by
-bare name. Wrong/unknown
-types, managed overrides or requirements, an unaddressable MCP name or an altered
-inventory block execution.
-Command network requires workspace-write or bypass and an authorization.
+The capture leaves known credential files out whatever the access, so the baseline
+and the copies do not hold them. An unsandboxed copy or worktree role is instead
+told where the original project is, and how to use a secret, an installed package or
+(for a copy) the Git history from there without changing anything.
+
+For every role, the adapter reads the configuration of the actual cwd, reads it
+again with the settings the worker will send, and checks both against managed
+requirements. It sets non-interactive approval and, for a copy role, sends
+`project_root_markers=[]` so the copy is Codex's project root (a run inside a Git
+work tree, such as a dotfiles home, loads no AGENTS.md or `.codex` layer from above
+it). In a sandbox it also removes extra writable roots and implicit temporary write
+grants and ignores user and project execpolicy rules (an allow rule would run its
+command outside the sandbox). With external tools denied it turns memories off,
+empties notify, disables the examined external-tool features and subagents
+(`agents.enabled=false`, and `features.multi_agent_v2=false`, which would otherwise
+take precedence when the user turned it on), turns web search off or, for a role
+with `web_search: true`, to cached, and explicitly disables the discovered MCP
+servers by bare name. Wrong or unknown types, managed overrides or requirements, an
+unaddressable MCP name or an altered inventory block execution.
+
 Preflight reports the policy and the detached child reobserves it; --start repeats
 only the local contract, capture and selection-authoring checks before detaching.
 Launch setup publishes liveness between bounded metadata operations so long panels
 do not look like dead runners.
 
-Cached web search is Codex's own default for local work, so a role may have it without
-an authorization. It stays off by default and explicit per role because a query can carry
-words from the project, and because a page can mislead. The first configuration read
-leaves the search setting alone, which is how a user's `disabled` is seen and respected.
+A restricted role gets web search only when it asks for the cached kind, because a
+query can carry words from the project and a page can mislead; a full-access role is
+told both. The first configuration read leaves the search setting alone, which is
+how a user's `disabled` is seen and respected.
 
 There is a remaining check-to-exec window. Config observations are not a serving
 process attestation, and the command sandbox is not a sandbox of the entire Codex
 process or of all host reads. An authorization string supplied by Claude is not an
 independent authorization authority. A live-host denial suite is a release gate.
-Failure never silently grants bypass or edits user configuration.
+Failure never widens a restricted role or edits user configuration.
 
 ## Model discovery and selection
 
@@ -244,8 +252,11 @@ turn starts during model or policy discovery.
 A service tier (fast mode) is set only on an explicit user request, never by
 routing. Preflight and launch check it against the tiers advertised for the
 resolved model, or the proven native model when no model is sent, and refuse with
-exit 2 when it is not advertised or cannot be proven; both also read effective
-configuration with the worker's overrides to confirm the model and tier hold.
+exit 2 when it is not advertised or cannot be proven. A resumed thread can keep a
+model of its own, and the thread is looked up only later, under the role lock, so a
+tiered resume must send a model even before its first thread. Both stages also read
+effective configuration with the worker's overrides, and there confirm the model and
+tier and repeat the permission and managed-requirements checks.
 Nothing ranks ids, versions, recommended markers, or reputation.
 Report values describe what was sent, not an attestation of what served a turn.
 
@@ -263,7 +274,7 @@ identities while the lock state agrees; the check and the signal are separate
 operations, not an atomic guarantee.
 
 Bounded fan-out and nonblocking per-continuity-key locks serialize runs with the
-same logical source, task, host-session scope and role; a role waiting on its key
+same logical source, workspace kind, task, host-session scope and role; a role waiting on its key
 gives up its fan-out slot. Every child has its own process group. Byte-inactivity watchdogs,
 bounded post-exit drain, descendant cleanup, signal latching, reply-first persistence,
 and orphan reaping complete the lifecycle. The supervisor is not a reboot-persistent job scheduler:
@@ -477,7 +488,12 @@ The liveness scenarios run in the full suite. CI runs it on Ubuntu with Python
 3.12 to 3.15 and on macOS with 3.13.
 
 The fake does not implement Codex sandbox security or evaluate model quality.
-Opt-in signed-in host tests check real inside/outside write and network denials.
+Opt-in signed-in host tests check real inside/outside writes and network access: denied
+in a sandbox, allowed for the default role. A model that declines the probe is not a
+pass, and a refused restriction is never a reason to widen access. The workflow gate
+prints the private evidence directories it keeps; after the run has exited, remove each
+with `chmod -R u+w DIR && rm -rf DIR` (the captured baseline is read-only). Smoke-test
+threads stay in Codex history.
 `tests/fixtures/invocation_cases.json` holds manual or host-evaluation scenarios for
 explicit invocation and context fidelity; CI validates only its structure. Record
 the actual host model, Claude Code version, Codex version and effective
@@ -485,12 +501,14 @@ configuration. Unknown or failed gates remain explicit; do not merge automatical
 on fake-suite success.
 
 Documentation tests validate executable command/schema contracts and packaging,
-plus a few literal skill instructions. Markdown is the only source, with diagrams
-as plain-text drawings at most 60 columns wide. [README Testing](README.md#testing)
-gives the commands.
+plus a few literal skill instructions. Diagrams here are plain-text drawings at most 60
+columns wide; the README's are SVG files. After editing `docs/diagrams/generate.py`
+(standard library only), run it to write them; `tests/test_diagrams.py` fails when a
+committed file differs. [README Testing](README.md#testing) gives the commands.
 
 Usefulness was measured for 1.6.0 against 1.5.0; the harness, cases and results are in
 [pull request 25](https://github.com/ehzawad/codex-council/pull/25), not in this tree.
+Both ran restricted workers; the full-access default has not been measured.
 A tried and dropped idea belongs here too: keeping Claude's position out of the prompt
 until the worker had its own answer. On the pilot decisions 1.5.0 already confirmed none
 of Claude's 17 wrong claims, so there was nothing for it to fix.
@@ -501,4 +519,4 @@ loop replacing Codex exec, and a generic cluster scheduler.
 ## Supported versions
 
 See the [README requirements](README.md#requirements). The skill and runner share
-contract epoch 6.
+contract epoch 7.

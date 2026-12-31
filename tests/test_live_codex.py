@@ -19,8 +19,8 @@ step's stdout and stderr land in files inside the run directory. A `codex`
 shim first on PATH appends each invocation's argv to a log and then execs
 the real binary, so the runner still manages the real process while the
 tests compare what reached Codex with the argv each attempt recorded under
-evidence/<role>/. Every role runs with the default restricted policy
-(read-only, external tools denied), so every exec carries the policy's
+evidence/<role>/. Every role asks for the read-only sandbox (external
+tools denied with it), so every exec carries the policy's
 `-c` overrides and --ignore-rules; the override checks therefore compare
 the exact `-c` list with the role's recorded execution-policy.json and
 allow nothing else (no model or effort override for an inherited role).
@@ -100,7 +100,7 @@ STEP_OUTPUTS = {
 }
 # --status's first line once the runner has ended with a report.
 ENDED_RE = re.compile(r"runner: (done|interrupted|aborted) \(exit (\d+)\)$")
-# Policy -c values the restricted default always sends (see
+# Policy -c values a read-only role always sends (see
 # council_policy.config_overrides); the full list is compared with the
 # role's execution-policy.json.
 REQUIRED_POLICY_OVERRIDES = (
@@ -179,11 +179,11 @@ def _live_classes():
 # ---------- pure helpers ----------
 
 def _role(role_id, continuity="fresh", **fields):
-    """One roles.json object with the smoke instruction and the default
-    restricted execution policy at the given continuity; `fields` adds
+    """One roles.json object with the smoke instruction and the
+    read-only execution policy at the given continuity; `fields` adds
     model, effort, and selection (none of them means native inheritance)."""
     return {"id": role_id, "label": "Live smoke", "instruction": INSTRUCTION,
-            "execution": {"continuity": continuity}, **fields}
+            "execution": {"sandbox": "read-only", "continuity": continuity}, **fields}
 
 
 def _captured(role):
@@ -1067,11 +1067,10 @@ class LiveOverrideAcceptanceTests(LiveCouncilCase):
         bogus = self.strict(["council_probe_unknown_field=1"])
         self.assertNotEqual(bogus.returncode, 0, "strict config accepted an unknown field")
         auth = {"authorization": "live acceptance probe"}
-        for spec in ({}, {"sandbox": "workspace-write"},
-                     {"sandbox": "workspace-write", "network": True, **auth},
+        for spec in ({}, {"sandbox": "read-only"}, {"sandbox": "workspace-write"},
+                     {"sandbox": "workspace-write", "network": True},
                      {"sandbox": "workspace-write", "workspace": "worktree", **auth},
-                     {"sandbox": "bypass", "network": True, "external_tools": "native",
-                      "workspace": "live", **auth}):
+                     {"external_tools": "deny"}, {"workspace": "live", **auth}):
             with self.subTest(spec=spec):
                 overrides = council_policy.config_overrides(council_policy.parse_policy(spec))
                 proc = self.strict(overrides)

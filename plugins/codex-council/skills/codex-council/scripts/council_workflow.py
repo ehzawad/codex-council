@@ -335,6 +335,7 @@ def bind_roles(run_dir: str, roles: list[Any], body: str, *, at_launch: bool,
             evidence_dir=str(directory / binding["evidence"]),
             execution_overrides=tuple(checked["overrides"]),
             task_id=plan["task_id"], input_snapshot=plan["snapshot"]["snapshot_id"],
+            source_root=plan["snapshot"]["source_root"],
             worktree=worktree and {**worktree, "root": str(directory / worktree["root"])},
         ))
     return bound, plan
@@ -383,7 +384,7 @@ def resolve_selections(roles: list[Any], run_dir: str, routing_mode: str,
         if role.service_tier is not None and probe_policy:
             decision = selected[0].decision
             checked = inspect_service_tier(
-                role.workdir, role.execution_overrides,
+                role.workdir, role.execution_overrides, policy=parse_policy(role.execution),
                 model=decision.dispatch_model, effort=decision.dispatch_effort,
                 tier=decision.dispatch_service_tier, native_model=decision.native_model)
             if at_launch:

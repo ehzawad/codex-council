@@ -53,11 +53,15 @@ setUpModule = council_testlib.install_fake_codex
 tearDownModule = council_testlib.remove_fake_codex
 
 
-def _role(rid, label, instruction):
+# Only a read-only role is replayed automatically after a transient failure.
+READ_ONLY = {"execution": {"sandbox": "read-only"}}
+
+
+def _role(rid, label, instruction, **fields):
     """instruction is array-only by contract; wrap a convenience string."""
     if isinstance(instruction, str):
         instruction = [instruction]
-    return {"id": rid, "label": label, "instruction": instruction}
+    return {"id": rid, "label": label, "instruction": instruction, **fields}
 
 
 def _instruction(text):
@@ -530,14 +534,20 @@ class FailureReportingTests(CouncilCLITestCase):
             r"elapsed=[\d.]+s exit=1 version=\S+$",
         )
 
-    def test_stdout_jsonl_failure_is_reported(self):
+    def _rate_limited(self, **fields):
         proc = self._launch([
             _role("architect", "Architect",
-                  _instruction(f"Review {STDOUT_ERROR_SENTINEL}")),
+                  _instruction(f"Review {STDOUT_ERROR_SENTINEL}"), **fields),
         ])
         self.assertEqual(proc.returncode, 1, proc.stderr)
-        self.assertIn("[retriable:rate-limit]", proc.stdout)
         self.assertIn("HTTP 429 Too Many Requests", proc.stdout)
+        return proc.stdout
+
+    def test_stdout_jsonl_failure_is_reported(self):
+        self.assertIn("[retriable:rate-limit]", self._rate_limited(**READ_ONLY))
+
+    def test_a_full_access_role_is_not_replayed_after_a_rate_limit(self):
+        self.assertIn("[replay-blocked:rate-limit]", self._rate_limited())
 
 
 class StructuredStatusReportingTests(CouncilCLITestCase):
@@ -829,7 +839,8 @@ class StallWatchdogCliTests(CouncilCLITestCase):
         env = dict(self.env)
         env["CODEX_COUNCIL_STALL_SECS"] = "1"
         proc = self._launch(
-            [_role("architect", "Architect", _instruction(f"Review {HANG_SENTINEL}"))],
+            [_role("architect", "Architect", _instruction(f"Review {HANG_SENTINEL}"),
+                   **READ_ONLY)],
             env=env, timeout=60)
         self.assertEqual(proc.returncode, 1, proc.stderr)
         self.assertIn("stall threshold reached", proc.stderr)
@@ -890,11 +901,11 @@ class ClosedStderrTests(CouncilCLITestCase):
     """stderr is advisory: its death must never change retries, results, or
     the exit code (never exit 120)."""
 
-    def _write_role(self, instruction):
+    def _write_role(self, instruction, **fields):
         path = os.path.join(self.workdir.name, "roles.json")
         with open(path, "w", encoding="utf-8") as f:
             json.dump([_role("architect", "Architect",
-                             _instruction(instruction))], f)
+                             _instruction(instruction), **fields)], f)
         return path
 
     def _popen(self, roles_path, extra_env=None):
@@ -931,7 +942,7 @@ class ClosedStderrTests(CouncilCLITestCase):
         self.fail(f"never saw {pattern!r} on stderr")
 
     def test_stderr_death_before_retry_notice_does_not_kill_the_retry(self):
-        roles_path = self._write_role(f"Review {RETRY_ONCE_SENTINEL}")
+        roles_path = self._write_role(f"Review {RETRY_ONCE_SENTINEL}", **READ_ONLY)
         proc = self._popen(roles_path)
         try:
             self._read_stderr_until(proc, r"\[codex-council\] dispatching")

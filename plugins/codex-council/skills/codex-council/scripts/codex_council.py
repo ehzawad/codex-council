@@ -220,11 +220,11 @@ DEFAULT_STALL_SECS = 1800
 # heartbeats with a rising quiet value before the watchdog fires.
 PROGRESS_HEARTBEAT_SECS = 300
 # Contract epoch for the optional --skill-contract handshake. Bump only when
-# SKILL.md's command contract changes incompatibly. Epoch 6 is the captured
-# workflow in a --new-run directory: request.json and --prepare before
-# --discover, --check-staging-dir and --start, per-role catalogs and
-# workspaces, and result.json evidence.
-SKILL_CONTRACT_EPOCH = 6
+# SKILL.md's command contract changes incompatibly. Epoch 7 is the captured
+# workflow in a --new-run directory (request.json and --prepare before
+# --discover, --check-staging-dir and --start), where a role that names no
+# sandbox has full access. Skill text that expects read-only must not drive it.
+SKILL_CONTRACT_EPOCH = 7
 # --start waits at most this long for its supervisor to write
 # supervisor.json (or exit early). It bounds the start command only, never
 # a running council.
@@ -809,7 +809,7 @@ def _compose_prompt(role, body):
         elif mode == "worktree":
             worktree = role.worktree or {}
             # workspace-write cannot reach the worktree's .git (outside its root).
-            edits = ("Edit and commit freely on that branch; " if bypass else
+            edits = ("Commit what your instruction has you change on that branch; " if bypass else
                      "Edit freely there but do not commit: this sandbox cannot write "
                      "the repository's Git metadata, and the council records your "
                      "uncommitted changes. ")
@@ -829,7 +829,22 @@ def _compose_prompt(role, body):
                 "this experimental workspace. " + others + "Never apply or publish "
                 "changes to the live project. "
             )
-        if execution.get("web_search"):
+        if bypass and mode != "live" and role.source_root:
+            # Unsandboxed, so it can reach what its workspace lacks: say where that
+            # is and how to use it, or a check that needs a secret just stops.
+            scope += (
+                ("This copy holds only the files selected for this run: credential "
+                 "files, installed packages, other files Git ignores and Git history "
+                 "are left out. " if mode == "copy" else
+                 "This worktree lacks the files Git ignores, such as credential files "
+                 "and installed packages. ")
+                + "When a check needs something left out, read or run it from the "
+                f"original project at {role.source_root}, but change nothing there; what "
+                "you judge is still the captured version. Install packages in your own "
+                "workspace. Say what you used from the original project. "
+            )
+        native = execution.get("external_tools") == "native"
+        if execution.get("web_search") or native:
             scope += (
                 "You may search the web for current public facts such as documentation, "
                 "versions and rules"
@@ -845,18 +860,23 @@ def _compose_prompt(role, body):
                 "You have full access, so run any commands and use the network, web "
                 "search and your own tools and subagents as the task needs; this "
                 "replaces the subagent limit above. "
-                if execution.get("external_tools") == "native" else
+                if native else
                 "Your commands run without a sandbox, so run any commands and use "
                 "the network as the task needs; "
                 f"{'' if execution.get('web_search') else 'web search, '}MCP tools and "
                 "subagents stay disabled for this role. "
             ) + (
-                "Work autonomously: implement, verify your own result (run the "
+                "Work autonomously: do what your instruction asks (change files only "
+                "where it calls for that), verify your own result (run the "
                 "relevant tests or checks), and where other writers share your tree, "
                 "reconcile with their changes before you report what you verified and "
                 "what you could not. Take a local change as far as a verified, "
                 "reviewable result; when it needs a design decision the context does "
                 "not settle, stop and report it as blocked instead of guessing. "
+                "Give a secret only to the command that needs it, read from where it is "
+                "stored: never print it, report it, save it to a file, or write it into a "
+                "command line or commit message (those are recorded), and do not use it to "
+                "change data in an outside service unless the context asks for that. "
             )
         workspace = (
             f"\nCaptured task: {role.task_id}; input snapshot: {role.input_snapshot}.\n"

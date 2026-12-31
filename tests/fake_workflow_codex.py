@@ -174,7 +174,7 @@ def execute(argv):
             return 2
         (cwd / name).write_text(f"written by {name}\n")
     if "WORKTREE_COMMIT_FIXTURE" in body:
-        if ("Edit and commit freely on that branch" not in body
+        if ("Commit what your instruction has you change on that branch" not in body
                 or "You have full access" not in body):
             return 2
         (cwd / "subject.py").write_text("value = 3\n")

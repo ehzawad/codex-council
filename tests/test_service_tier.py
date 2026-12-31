@@ -24,6 +24,7 @@ import council_testlib
 import codex_council as runner
 import council_discovery as discovery
 import council_evidence as evidence
+import council_policy as policy
 import council_workflow as workflow
 import fake_codex
 
@@ -290,13 +291,14 @@ class ServiceTierWorkflowTests(unittest.TestCase):
         self.assertEqual(self.argvs(), [])
 
     def test_routed_and_native_effort_modes_keep_the_explicit_tier(self):
+        execution = {"continuity": "resume"}
         for mode in ("routed", "native_effort"):
             with self.subTest(mode=mode):
-                directory = self.stage(name=mode)
+                directory = self.stage([role_json(execution=execution)], name=mode)
                 snap = json.loads((directory / "catalogs/worker/model-snapshot.json").read_text())
                 extra = {"model": OTHER} if mode == "routed" else {}
                 self.write_roles(directory, [role_json(
-                    **extra, effort="brisk", service_tier="fast",
+                    **extra, execution=execution, effort="brisk", service_tier="fast",
                     selection={"mode": mode, "snapshot_id": snap["snapshot_id"],
                                "reason": "The advertised effort fits."})])
                 roles, _, _ = self.resolve(directory, launch=True)
@@ -507,11 +509,81 @@ class ServiceTierWorkflowTests(unittest.TestCase):
         roles, _, _ = self.resolve(directory, launch=True)
         self.assertEqual(roles[0].decision.dispatch_service_tier, "fast")
 
+    def test_final_tier_read_rechecks_policy_requirements_and_mcp_inventory(self):
+        current = scenario()
+        current["policy_config"]["mcp_servers"] = {"known-server": {}}
+        self.set_scenario(current)
+        directory = self.stage([role_json(
+            service_tier="fast", execution={"sandbox": "read-only", "web_search": True})])
+        self.resolve(directory)  # A stable, nonempty inventory and cached search are valid.
+        read = policy._read_config
+
+        def changed(root, overrides):
+            config, managed = read(root, overrides)
+            if 'service_tier="fast"' in overrides:
+                config.update(forced)
+                managed = requirements
+            return config, managed
+
+        for forced, requirements, reason in (
+                ({"web_search": "live"}, None, "web_search"),
+                ({}, {"allowedWebSearchModes": ["disabled"]}, "allowedWebSearchModes"),
+                ({"mcp_servers": {"unexpected": {"enabled": False}}}, None, "MCP inventory")):
+            for launch in (False, True):
+                with self.subTest(reason=reason, launch=launch), \
+                        patch.object(policy, "_read_config", side_effect=changed):
+                    council_testlib.assert_usage_exit(
+                        self, lambda: runner._workflow_selection(
+                            self.roles(directory), str(directory), "auto", launch,
+                            (directory / "context.md").read_text()),
+                        expect_in_stderr=reason)
+        self.assertEqual(self.argvs(), [])
+
+    def test_tiered_resume_requires_a_dispatch_model_even_before_first_thread(self):
+        execution = {"continuity": "resume"}
+        directory = self.stage([role_json(execution=execution)])
+        for extra in ({}, {"selection": {"mode": "user"}, "effort": "brisk"}):
+            self.write_roles(directory, [role_json(execution=execution, service_tier="fast",
+                                                   **extra)])
+            with self.subTest(extra=extra):
+                proc = self.cli("--check-staging-dir", directory)
+                self.assertEqual(proc.returncode, 2, proc.stderr)
+                self.assertIn("resume", proc.stderr)
+                self.assertIn("model", proc.stderr)
+                council_testlib.assert_usage_exit(
+                    self, lambda: self.resolve(directory, launch=True),
+                    expect_in_stderr="resume")
+        self.assertEqual(self.argvs(), [])
+
+    def test_tiered_resume_refuses_launch_fallback_even_if_native_supports_fast(self):
+        execution = {"continuity": "resume"}
+        directory = self.stage([role_json(execution=execution)])
+        snap = json.loads((directory / "catalogs/worker/model-snapshot.json").read_text())
+        self.write_roles(directory, [role_json(
+            execution=execution, service_tier="fast", model=OTHER, effort="brisk",
+            selection={"mode": "routed", "snapshot_id": snap["snapshot_id"],
+                       "reason": "The advertised effort fits."})])
+        self.assertEqual(self.resolve(directory)[0][0].decision.dispatch_model, OTHER)
+        current = scenario()
+        for entry in current["methods"]["model/list"]["pages"][""]["data"]:
+            if entry["model"] == OTHER:
+                entry["hidden"] = True
+        self.set_scenario(current)
+        council_testlib.assert_usage_exit(
+            self, lambda: self.resolve(directory, launch=True), expect_in_stderr="resume")
+        self.assertEqual(self.argvs(), [])
+
     def test_fresh_resume_and_omission_are_per_invocation(self):
-        first = self.stage([role_json(service_tier="fast", execution={"continuity": "resume"})])
+        pinned = role_json(service_tier="fast", execution={"continuity": "resume"},
+                           model=OTHER, selection={"mode": "user"})
+        first = self.stage([pinned])
         self.launch_workers(first)
-        second = self.stage([role_json(service_tier="fast", execution={"continuity": "resume"})],
-                            name="second")
+        unpinned = self.stage([role_json(service_tier="fast", execution={"continuity": "resume"})],
+                              name="unpinned")
+        council_testlib.assert_usage_exit(
+            self, lambda: self.launch_workers(unpinned), expect_in_stderr="resume")
+        self.assertEqual(len(self.argvs()), 1)
+        second = self.stage([pinned], name="second")
         self.launch_workers(second)
         third = self.stage([role_json(execution={"continuity": "resume"})],
                            name="third", discover=False)
@@ -523,8 +595,11 @@ class ServiceTierWorkflowTests(unittest.TestCase):
         self.assertEqual(resumed[resumed.index("resume") + 1],
                          native[native.index("resume") + 1])
         for argv in (fresh, resumed):
+            self.assertEqual(argv[argv.index("-m") + 1], OTHER)
             self.assertEqual(council_testlib.config_values(argv)["service_tier"], "fast")
+        self.assertLess(resumed.index("-m"), resumed.index("resume"))
         self.assertLess(resumed.index('service_tier="fast"'), resumed.index("resume"))
+        council_testlib.assert_no_model_overrides(self, native)
         self.assertNotIn("service_tier", council_testlib.config_values(native))
 
     def test_a_post_check_omission_notice_remains_visible(self):
