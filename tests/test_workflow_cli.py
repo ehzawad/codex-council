@@ -282,6 +282,20 @@ class WorkflowCliTests(unittest.TestCase):
         return subprocess.run(["git", "-C", str(cwd or self.source), *args], env=env,
                               capture_output=True, text=True, check=True).stdout.strip()
 
+    def test_web_search_reaches_the_plan_the_worker_and_the_result(self):
+        directory = self.stage(execution={"sandbox": "read-only", "web_search": True})
+        check = self.cli("--check-staging-dir", directory)
+        self.assertEqual(check.returncode, 0, check.stderr)
+        self.assertIn("sandbox=read-only network=False external_tools=deny web_search=cached ",
+                      check.stdout + check.stderr)
+        proc = self.launch(directory)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        argv = self.execs()[0]["argv"]
+        self.assertIn('web_search="cached"', argv)
+        self.assertNotIn('web_search="disabled"', argv)
+        requested = self.result(directory)["roles"]["contribution"]["requested_execution"]
+        self.assertIs(requested["web_search"], True)
+
     def test_discover_sends_the_probes_overrides_mcp_disables_included(self):
         """--discover, the policy probe, launch discovery and the worker send
         one -c list per role; a deny role's configured MCP server is disabled
@@ -468,6 +482,22 @@ class WorkflowCliTests(unittest.TestCase):
         self.assertIn("Your commands run without a sandbox, so run any commands and use the "
                       "network as the task needs; web search, MCP tools and subagents stay "
                       "disabled for this role. Work autonomously", denied)
+        # Web search is offered only to the role that got it.
+        self.assertNotIn("search the web", copy)
+        for execution, network, rest in (
+                ({"sandbox": "read-only"}, False, None),
+                ({"sandbox": "bypass", "network": True}, True,
+                 "as the task needs; MCP tools and subagents stay disabled for this role.")):
+            with self.subTest(execution=execution):
+                searching = codex_council._compose_prompt(dataclasses.replace(
+                    role, execution={**execution, "external_tools": "deny",
+                                     "web_search": True}), "body")
+                self.assertIn("You may search the web for current public facts", searching)
+                self.assertIn("give the page address and a short quote", searching)
+                self.assertIn("never put private names, code, data or credentials in a query",
+                              searching)
+                self.assertEqual("your commands still have no network" in searching, not network)
+                self.assertIn(rest or "", searching)
         keys = {}
         for mode in ("copy", "live", "worktree"):
             plan = {"snapshot": {"source_root": "/src"}, "task_id": "t",
@@ -767,7 +797,11 @@ class WorkflowCliTests(unittest.TestCase):
         proc = self.launch(directory)
         self.assertEqual(proc.returncode, 1, proc.stderr)
         self.assertIn("1/2 roles responded", proc.stdout)
-        self.assertFalse(self.result(directory)["required_contributions_complete"])
+        result = self.result(directory)
+        self.assertFalse(result["required_contributions_complete"])
+        # The reason comes first, not Codex's deprecation warnings.
+        self.assertTrue(result["roles"]["bad"]["interpretation"]["error"].startswith(
+            "[auth] HTTP 401 Unauthorized"), result["roles"]["bad"]["interpretation"]["error"])
         roles[1]["execution"]["required"] = False
         next_run = self.stage(roles=roles)
         self.assertEqual(self.launch(next_run).returncode, 0)

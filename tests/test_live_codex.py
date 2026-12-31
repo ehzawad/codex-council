@@ -958,16 +958,12 @@ class LiveRoutingTests(LiveCouncilCase):
         self.assert_sent(run, self.only_exec_call(run), native, effort)
         self.assert_recorded(self.only_saved_thread(role_id), native, effort)
 
-    def test_inherited_resume_of_a_routed_thread_warns_with_codex_advisory(
-            self):
-        role_id = "live-advisory"
+    def test_inherited_resume_of_a_routed_thread_keeps_its_model(self):
+        role_id = "live-kept-model"
         run_dir = self.prepared(_role(role_id))
         snapshot, _ = self.discover(run_dir, role_id)
         model, effort = self.routed_choice(snapshot)
-        native = snapshot["native"]
-        if native["resolution"] != "proven":
-            self.skipTest("the model a resume without overrides runs on is "
-                          f"unknown: {_verdicts(snapshot)}")
+        self.assertNotEqual(model, snapshot["native"]["model"])
         _, routed = self.council(_role(
             role_id, model=model, effort=effort,
             selection=_automatic("routed", snapshot, ROUTED_REASON)),
@@ -982,18 +978,10 @@ class LiveRoutingTests(LiveCouncilCase):
         self.assert_resumed(resumed, argv, role_id, thread)
         self.assert_no_overrides(resumed, argv)
         self.assertEqual(self.saved_threads(role_id), [thread])
-        # Codex's own advisory, kept verbatim as the role's warning.
-        self.assertIn(f"[{role_id}]: ok — WARNING", resumed.stdout)
-        warning = _line_starting(resumed.stdout, "_Warning: ")
-        self.assertIsNotNone(warning, _transcript(resumed))
-        _note_once("resume advisory in the report", warning)
-        for fragment in ("codex reported: ", "recorded with model",
-                         f"`{model}`", f"`{native['model']}`"):
-            self.assertIn(fragment, warning)
-        reply = os.path.join(resumed.run_dir, "replies", f"{role_id}.md")
-        with open(reply, encoding="utf-8") as f:
-            self.assertIn(" selection=native warning=yes -->", f.readline())
-        self.assert_native_recorded(snapshot, thread, since=before)
+        # codex-cli 0.178 and later: the thread keeps its own model and effort.
+        self.assertIn(f"[{role_id}]: ok", resumed.stdout)
+        self.assertNotIn("WARNING", resumed.stdout)
+        self.assert_recorded(thread, model, effort, since=before)
 
 
 class LiveRejectionTests(LiveCouncilCase):
@@ -1029,7 +1017,9 @@ class LiveRejectionTests(LiveCouncilCase):
             f"'{REJECTED_MODEL}' for this invocation: "), failure)
         self.assertTrue(failure.endswith(
             "No substitute model was tried and the saved thread was kept. "
-            "Change or remove the explicit pin._"), failure)
+            "Change or remove the explicit pin. The thread may keep the "
+            "refused model: without another model pinned, run the role with "
+            "continuity fresh._"), failure)
         # One invocation on the saved thread: never retried or replaced.
         argv = self.only_exec_call(rejected)
         self.assert_resumed(rejected, argv, role_id, thread)
@@ -1044,18 +1034,20 @@ class LiveRejectionTests(LiveCouncilCase):
         self.assertEqual(self.saved_threads(role_id), [thread])
         before = len(_recorded_turns(thread))
 
-        _, follow_up = self.council(_role(role_id, continuity="resume"))
+        # codex-cli 0.178 and later keep the refused model on the thread, so
+        # the way back is another pin, as the failure says.
+        native = snapshot["native"]
+        if native["resolution"] != "proven":
+            self.skipTest(f"no supported model to pin: {_verdicts(snapshot)}")
+        _, follow_up = self.council(_role(
+            role_id, continuity="resume", model=native["model"],
+            selection={"mode": "user", "reason": PIN_REASON}))
         self.assert_settled(follow_up, role_id)
-        # Codex may record the rejected turn on the thread; whatever it then
-        # says on resume is shown, not asserted.
-        warning = _line_starting(follow_up.stdout, "_Warning: ")
-        if warning:
-            _note_once("follow-up warning after the rejection", warning)
         argv = self.only_exec_call(follow_up)
         self.assert_resumed(follow_up, argv, role_id, thread)
-        self.assert_no_overrides(follow_up, argv)
+        self.assertEqual(argv[argv.index("-m") + 1], native["model"], argv)
         self.assertEqual(self.saved_threads(role_id), [thread])
-        self.assert_native_recorded(snapshot, thread, since=before)
+        self.assert_recorded(thread, native["model"], since=before)
 
 
 class LiveOverrideAcceptanceTests(LiveCouncilCase):

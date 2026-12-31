@@ -1029,10 +1029,73 @@ class PolicyTests(unittest.TestCase):
         self.assertNotIn("features.memories=false", policy.config_overrides(native))
         policy.validate_observed(apply_overrides(host, policy.config_overrides(native)), native, ())
 
+    def test_web_search_is_a_cached_opt_in_that_needs_no_other_access(self):
+        plain, search = policy.parse_policy(), policy.parse_policy({"web_search": True})
+        self.assertIn('web_search="disabled"', policy.config_overrides(plain))
+        for other in ({}, {"sandbox": "workspace-write"},
+                      {"sandbox": "workspace-write", "network": True, "authorization": "asked"},
+                      {"sandbox": "bypass", "network": True, "authorization": "asked"}):
+            with self.subTest(other=other):
+                self.assertEqual(
+                    set(policy.config_overrides(policy.parse_policy({**other, "web_search": True})))
+                    ^ set(policy.config_overrides(policy.parse_policy(other))),
+                    {'web_search="disabled"', 'web_search="cached"'})
+        config = apply_overrides({"mcp_servers": {}}, policy.config_overrides(search))
+        policy.validate_observed(config, search, ())
+        for mode in ("disabled", "indexed", "live", None):
+            with self.subTest(mode=mode), \
+                    self.assertRaisesRegex(workspace.WorkspaceError, "web_search"):
+                policy.validate_observed({**config, "web_search": mode}, search, ())
+        policy.validate_requirements({"allowedWebSearchModes": ["cached", "disabled"]}, search)
+        with self.assertRaisesRegex(workspace.WorkspaceError, "allowedWebSearchModes"):
+            policy.validate_requirements({"allowedWebSearchModes": ["disabled"]}, search)
+        # A run prepared before the option existed keeps its contract hash.
+        self.assertNotIn("web_search", policy.policy_dict({"web_search": False}))
+        self.assertIs(policy.policy_dict({"web_search": True})["web_search"], True)
+        for value, message in (({"web_search": "live"}, "boolean"),
+                               ({"web_search": True, "external_tools": "native",
+                                 "authorization": "user asked"}, "external_tools=deny")):
+            with self.subTest(value=value), \
+                    self.assertRaisesRegex(workspace.WorkspaceError, message):
+                policy.parse_policy(value)
+
+    def test_web_search_never_overrules_a_user_who_turned_it_off(self):
+        def reader(user):
+            def read(_root, overrides):
+                return apply_overrides({"mcp_servers": {}, **user}, overrides), None
+            return read
+        search = policy.parse_policy({"web_search": True})
+        for user in ({}, {"web_search": "cached"}, {"web_search": "live"}):
+            with self.subTest(user=user):
+                seen = policy.inspect_policy(".", search, reader=reader(user))
+                self.assertIn('web_search="cached"', seen["overrides"])
+        off = reader({"web_search": "disabled"})
+        with self.assertRaisesRegex(workspace.WorkspaceError, "turns web search off"):
+            policy.inspect_policy(".", search, reader=off)
+        policy.inspect_policy(".", policy.parse_policy(), reader=off)
+
+    def test_a_user_who_enabled_v2_subagents_still_gets_a_restricted_role(self):
+        """features.multi_agent_v2=true takes precedence over agents.enabled=false,
+        so the role sends it off and checks it, as a value or as a table. The
+        reported shapes are those of codex-cli 0.180."""
+        deny = policy.parse_policy()
+        settings = policy.config_overrides(deny)
+        self.assertIn("features.multi_agent_v2=false", settings)
+        config = apply_overrides({"mcp_servers": {}}, settings)
+        for value, refused in ((False, False), ({"enabled": False, "max_threads": 3}, False),
+                               (True, True), ({"enabled": True}, True), ({"max_threads": 3}, True)):
+            with self.subTest(value=value):
+                config["features"]["multi_agent_v2"] = value
+                if refused:
+                    with self.assertRaisesRegex(workspace.WorkspaceError, "multi_agent_v2"):
+                        policy.validate_observed(config, deny, ())
+                else:
+                    policy.validate_observed(config, deny, ())
+
     def test_multi_agent_tools_are_disabled_by_agents_enabled_and_observed(self):
         """codex-cli 0.170: features.multi_agent no longer removes the v2
-        collaboration tools (spawn_agent picks its own model); only
-        agents.enabled=false does, and config/read reports it."""
+        collaboration tools (spawn_agent picks its own model); agents.enabled=false
+        does, and config/read reports it."""
         deny = policy.parse_policy()
         settings = policy.config_overrides(deny)
         self.assertIn("agents.enabled=false", settings)

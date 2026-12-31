@@ -196,8 +196,10 @@ role, sends `project_root_markers=[]` so the copy is Codex's project root (a run
 inside a Git work tree, such as a dotfiles home, loads no AGENTS.md or `.codex`
 layer from above it). With external tools denied it turns memories off, empties
 notify, disables the examined external-tool features and subagents
-(`agents.enabled=false`, which codex-cli 0.170 needs to remove its subagent tools),
-and explicitly disables the discovered MCP servers by bare name. Wrong/unknown
+(`agents.enabled=false`, and `features.multi_agent_v2=false`, which would otherwise take
+precedence when the user turned it on), turns web search off or, for a role with
+`web_search: true`, to cached, and explicitly disables the discovered MCP servers by
+bare name. Wrong/unknown
 types, managed overrides or requirements, an unaddressable MCP name or an altered
 inventory block execution.
 Command network requires workspace-write or bypass and an authorization.
@@ -205,6 +207,11 @@ Preflight reports the policy and the detached child reobserves it; --start repea
 only the local contract, capture and selection-authoring checks before detaching.
 Launch setup publishes liveness between bounded metadata operations so long panels
 do not look like dead runners.
+
+Cached web search is Codex's own default for local work, so a role may have it without
+an authorization. It stays off by default and explicit per role because a query can carry
+words from the project, and because a page can mislead. The first configuration read
+leaves the search setting alone, which is how a user's `disabled` is seen and respected.
 
 There is a remaining check-to-exec window. Config observations are not a serving
 process attestation, and the command sandbox is not a sandbox of the entire Codex
@@ -481,6 +488,12 @@ Documentation tests validate executable command/schema contracts and packaging,
 plus a few literal skill instructions. Markdown is the only source, with diagrams
 as plain-text drawings at most 60 columns wide. [README Testing](README.md#testing)
 gives the commands.
+
+Usefulness was measured for 1.6.0 against 1.5.0; the harness, cases and results are in
+[pull request 25](https://github.com/ehzawad/codex-council/pull/25), not in this tree.
+A tried and dropped idea belongs here too: keeping Claude's position out of the prompt
+until the worker had its own answer. On the pilot decisions 1.5.0 already confirmed none
+of Claude's 17 wrong claims, so there was nothing for it to fix.
 
 Non-goals are automatic invocation, automatic patch integration, a second agent
 loop replacing Codex exec, and a generic cluster scheduler.

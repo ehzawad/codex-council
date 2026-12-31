@@ -54,6 +54,8 @@ from council_testlib import (  # noqa: E402
 ROUTING_ENV = council_discovery.MODEL_ROUTING_ENV
 NATIVE = fake_codex.NATIVE_MODEL          # future-orion-2032, the native model
 VEGA = "future-vega-2033"                 # visible, recommended
+REFUSED_ON_THREAD = (" The thread may keep the refused model: without another "
+                     "model pinned, run the role with continuity fresh.")
 LYRA = "future-lyra-2030"                 # visible, retires 2031-01-01
 HIDDEN = "future-hidden-2031"             # hidden
 CUSTOM = "acme/future-review-2034:rev2"   # a custom-provider id, never listed
@@ -1674,7 +1676,8 @@ class FailureClassificationTests(unittest.TestCase):
                         decision)
                     self.assertTrue(tagged.startswith("[model-rejected] "),
                                     tagged)
-                    self.assertTrue(tagged.endswith(action), tagged)
+                    after = REFUSED_ON_THREAD if phase == "resume" else ""
+                    self.assertTrue(tagged.endswith(action + after), tagged)
                     self.assertEqual(
                         "which is also the natively configured model" in tagged,
                         native == NATIVE, tagged)
@@ -1898,10 +1901,11 @@ class FailureClassificationTests(unittest.TestCase):
         ):
             decision = council_selection.SelectionDecision(
                 provenance, dispatch_model=model)
-            subject = (f"requested model '{model}'" if model
-                       else "natively configured model")
-            for phase, kept in (("resume", " and the saved thread was kept"),
-                                ("exec", "")):
+            for phase, kept, unpinned, after in (
+                    ("resume", " and the saved thread was kept",
+                     "saved or natively configured model", REFUSED_ON_THREAD),
+                    ("exec", "", "natively configured model", "")):
+                subject = f"requested model '{model}'" if model else unpinned
                 with self.subTest(provenance=provenance, model=model,
                                   phase=phase):
                     self.assertEqual(
@@ -1909,7 +1913,7 @@ class FailureClassificationTests(unittest.TestCase):
                             text, 1, phase, records, decision),
                         f"[model-rejected] Codex rejected the {subject} for "
                         f"this invocation: {provider}. No substitute model "
-                        f"was tried{kept}. {action}")
+                        f"was tried{kept}. {action}{after}")
 
     def test_quota_and_untagged_failures_keep_the_failure_text(self):
         stdout = _api_failure(429, {"code": "insufficient_quota",
@@ -2118,11 +2122,13 @@ class RunRoleSelectionTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(saved=saved), self._fake(self._failed(stdout)):
                 result = await self._attempts(fell_back)
                 self.assertTrue(result.error.startswith(
-                    "[model-rejected] Codex rejected the natively configured "
+                    "[model-rejected] Codex rejected the "
+                    f"{'saved or ' if saved else ''}natively configured "
                     "model for this invocation"), result.error)
                 self.assertTrue(result.error.endswith(
                     "Ask the user to update the Codex configuration (model) "
-                    "or to name a model to pin."))
+                    "or to name a model to pin."
+                    + (REFUSED_ON_THREAD if saved else "")))
                 self.assertEqual(len(self.calls), 1)
                 self.assertEqual("resume" in self.calls[0], bool(saved))
                 self.assertNotIn("-m", self.calls[0])
@@ -3105,7 +3111,8 @@ class LaunchEndToEndTests(unittest.TestCase):
             "'future-nova-2040' for this invocation: The 'future-nova-2040' "
             "model is not supported when using Codex with a ChatGPT "
             "account. No substitute model was tried and the saved thread "
-            "was kept. Change or remove the explicit pin._", proc.stdout)
+            "was kept. Change or remove the explicit pin."
+            f"{REFUSED_ON_THREAD}_", proc.stdout)
         self.assertNotIn("retriable error", proc.stderr)
         self.assertEqual(self.saved_thread("architect"), thread)
 
@@ -3119,7 +3126,7 @@ class LaunchEndToEndTests(unittest.TestCase):
         proc = self.launch()
         self.assertEqual(proc.returncode, 1, proc.stderr)
         self.assertEqual(len(self.argvs()), 1)
-        self.assertIn("[model-rejected] Codex rejected the natively "
+        self.assertIn("[model-rejected] Codex rejected the saved or natively "
                       "configured model", proc.stdout)
         self.assertIn("Ask the user to update the Codex configuration "
                       "(model) or to name a model to pin.", proc.stdout)
@@ -3143,12 +3150,12 @@ class LaunchEndToEndTests(unittest.TestCase):
         self.assert_no_overrides(argv)
         self.assertEqual(argv[argv.index("resume") + 1], thread)
         self.assertIn(
-            "_Failed: [model-rejected] Codex rejected the natively configured "
+            "_Failed: [model-rejected] Codex rejected the saved or natively configured "
             f"model for this invocation: The '{NATIVE}' model is not "
             "supported when using Codex with a ChatGPT account. Thread not "
             "found. No substitute model was tried and the saved thread was "
             "kept. Ask the user to update the Codex configuration (model) or "
-            "to name a model to pin._", proc.stdout)
+            f"to name a model to pin.{REFUSED_ON_THREAD}_", proc.stdout)
         self.assertNotIn("is stale", proc.stderr)
         self.assertEqual(self.saved_thread("architect"), thread)
 

@@ -107,12 +107,23 @@ def command(code, cwd):
     return proc.returncode
 
 
+DEPRECATED_OVERRIDES = {"web_search": "--web-search <MODE>",
+                        "agents.enabled": "--subagents or --no-subagents",
+                        "model_reasoning_effort": "--effort <LEVEL>"}
+
+
 def execute(argv):
     body = sys.stdin.read()
     cwd = Path(argv[argv.index("-C") + 1])
     sid = argv[argv.index("resume") + 1] if "resume" in argv else str(uuid.uuid4())
     log({"method": "exec", "cwd": os.getcwd(), "root": str(cwd),
          "argv": argv, "thread": sid})
+    for index, arg in enumerate(argv[:-1]):
+        # Real codex-cli 0.180 warns on every run about these -c keys.
+        flag = DEPRECATED_OVERRIDES.get(argv[index + 1].split("=")[0]) if arg == "-c" else None
+        if flag:
+            print(f"Warning: -c/--config for {argv[index + 1].split('=')[0]} is deprecated. "
+                  f"Use {flag}.", file=sys.stderr)
     emit({"type": "thread.started", "thread_id": sid})
     emit({"type": "turn.started"})
     if "LIVE_WRITE_AND_WAIT" in body:

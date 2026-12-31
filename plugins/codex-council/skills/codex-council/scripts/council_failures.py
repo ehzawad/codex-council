@@ -26,6 +26,8 @@ AUTH_ERROR_MARKERS = (
     "401 unauthorized",
     "incorrect api key",
     "authentication failed",
+    # codex-cli 0.176: a signed-out run stops before the session starts.
+    "not logged in. run `codex login`",
     # codex-cli's terminal refresh-token failure ("Your access token could
     # not be refreshed because your refresh token ...").
     "access token could not be refreshed",
@@ -184,10 +186,16 @@ def _expand_error_message(message):
     return messages
 
 
+# codex-cli 0.180 prints one such line per deprecated -c key at the start of
+# every run. It is never why a run failed, it would stand in front of the
+# reason, and it can name model_reasoning_effort.
+_DEPRECATED_OVERRIDE_RE = re.compile(r"(?m)^Warning: -c/--config for \S+ is deprecated\..*\n?")
+
+
 def _failure_text(stdout, stderr):
     """Combine stderr and structured stdout error events for classification."""
     parts = []
-    stderr_stripped = stderr.strip()
+    stderr_stripped = _DEPRECATED_OVERRIDE_RE.sub("", stderr).strip()
     if stderr_stripped:
         parts.append(stderr_stripped)
     parts.extend(extract_error_messages(stdout))
@@ -580,6 +588,11 @@ _NATIVE_MODEL_ACTION = (
     "Ask the user to update the Codex configuration (model) or to name a "
     "model to pin."
 )
+# codex-cli 0.178 and later save the refused model in the resumed thread.
+_REFUSED_ON_THREAD = (
+    " The thread may keep the refused model: without another model pinned, "
+    "run the role with continuity fresh."
+)
 
 
 def _sent_the_native_model(decision):
@@ -610,13 +623,15 @@ def _model_rejected_error(decision, provider_message, phase):
             # Why the action is the native model's, not a plain re-run.
             subject += ", which is also the natively configured model,"
     else:
-        subject = "natively configured model"
+        subject = ("saved or natively configured model" if phase == "resume"
+                   else "natively configured model")
     # Only a resume has a saved thread this failure could have touched.
-    kept = " and the saved thread was kept" if phase == "resume" else ""
+    kept, after = ((" and the saved thread was kept", _REFUSED_ON_THREAD)
+                   if phase == "resume" else ("", ""))
     return (
         f"[model-rejected] Codex rejected the {subject} for this invocation: "
         f"{provider_message.rstrip(' .')}. No substitute model was "
-        f"tried{kept}. {_refused_model_action(decision)}"
+        f"tried{kept}. {_refused_model_action(decision)}{after}"
     )
 
 
