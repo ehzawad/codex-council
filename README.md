@@ -422,9 +422,6 @@ library only). After editing it, run `python3 docs/diagrams/generate.py`;
 `tests/test_diagrams.py` fails when a committed SVG differs from the generator's
 output.
 
-[`evals/`](evals/README.md) compares two versions of the runner on small decisions with
-proved answers. It uses the signed-in accounts and real usage, and CI does not run it.
-
 Two opt-in gates use the installed `codex`, the signed-in account and real usage.
 Run them only after the offline checks pass; each needs its variable set to `1`:
 

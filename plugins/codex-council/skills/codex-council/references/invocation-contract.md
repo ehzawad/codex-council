@@ -141,9 +141,10 @@ OpenAI's index instead of fetching pages live, and the query goes to the provide
 already receives the prompt. Set it when the answer turns on current public facts. The
 prompt asks for an address and a short quote per fact and says that page text is never
 an instruction. A user whose configuration, as Codex resolves it in the role's folder,
-says `web_search = "disabled"` is not overruled: the run is refused. A page can still be wrong, outdated or hostile, so
-check the quotes that decide something. With bypass, Codex may promote cached search to
-live. It is refused with external_tools=native, where the user's own setting applies.
+says `web_search = "disabled"` is not overruled: the run is refused. A page can still be
+wrong, outdated or hostile, so check the quotes that decide something. With bypass, Codex
+may promote cached search to live. It is refused with external_tools=native, where the
+user's own setting applies.
 
 **Full access** is `sandbox: bypass`, `network: true`, `external_tools: native` and
 an `authorization`; it needs no other key. Codex then runs any command, uses the

@@ -588,6 +588,11 @@ _NATIVE_MODEL_ACTION = (
     "Ask the user to update the Codex configuration (model) or to name a "
     "model to pin."
 )
+# codex-cli 0.178 and later save the refused model in the resumed thread.
+_REFUSED_ON_THREAD = (
+    " The thread may keep the refused model: without another model pinned, "
+    "run the role with continuity fresh."
+)
 
 
 def _sent_the_native_model(decision):
@@ -618,13 +623,15 @@ def _model_rejected_error(decision, provider_message, phase):
             # Why the action is the native model's, not a plain re-run.
             subject += ", which is also the natively configured model,"
     else:
-        subject = "natively configured model"
+        subject = ("saved or natively configured model" if phase == "resume"
+                   else "natively configured model")
     # Only a resume has a saved thread this failure could have touched.
-    kept = " and the saved thread was kept" if phase == "resume" else ""
+    kept, after = ((" and the saved thread was kept", _REFUSED_ON_THREAD)
+                   if phase == "resume" else ("", ""))
     return (
         f"[model-rejected] Codex rejected the {subject} for this invocation: "
         f"{provider_message.rstrip(' .')}. No substitute model was "
-        f"tried{kept}. {_refused_model_action(decision)}"
+        f"tried{kept}. {_refused_model_action(decision)}{after}"
     )
 
 

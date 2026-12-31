@@ -489,11 +489,11 @@ plus a few literal skill instructions. Markdown is the only source, with diagram
 as plain-text drawings at most 60 columns wide. [README Testing](README.md#testing)
 gives the commands.
 
-`evals/compare.py` is the check on usefulness: old and new runner, same decisions, proved
-keys, a reader that sees neither key nor version, and a decision rule written down first.
+Usefulness was measured for 1.6.0 against 1.5.0; the harness, cases and results are in
+[pull request 25](https://github.com/ehzawad/codex-council/pull/25), not in this tree.
 A tried and dropped idea belongs here too: keeping Claude's position out of the prompt
-until the worker had its own answer. On the pilot decisions the released version already
-confirmed none of Claude's 17 wrong claims, so there was nothing for it to fix.
+until the worker had its own answer. On the pilot decisions 1.5.0 already confirmed none
+of Claude's 17 wrong claims, so there was nothing for it to fix.
 
 Non-goals are automatic invocation, automatic patch integration, a second agent
 loop replacing Codex exec, and a generic cluster scheduler.
