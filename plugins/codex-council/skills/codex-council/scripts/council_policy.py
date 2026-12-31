@@ -42,9 +42,10 @@ class ServiceTierOverridden(WorkspaceError):
 
 @dataclass(frozen=True)
 class ExecutionPolicy:
-    sandbox: str = "read-only"
-    network: bool = False
-    external_tools: str = "deny"
+    """Full access by default; parse_policy restricts a sandboxed role throughout."""
+    sandbox: str = "bypass"
+    network: bool = True
+    external_tools: str = "native"
     continuity: str = "fresh"
     required: bool = True
     authorization: str | None = None
@@ -58,6 +59,10 @@ def parse_policy(value: Any = None) -> ExecutionPolicy:
     if not isinstance(value, dict) or set(value) - POLICY_KEYS:
         raise WorkspaceError("execution must be an object containing only "
                              + ", ".join(sorted(POLICY_KEYS)))
+    if value.get("sandbox", "bypass") != "bypass":
+        # Asking for a sandbox asks for a restricted role: the network and the
+        # native tools, which work outside it, then have to be named.
+        value = {"network": False, "external_tools": "deny", **value}
     policy = ExecutionPolicy(**value)
     if policy.sandbox not in ("read-only", "workspace-write", "bypass"):
         raise WorkspaceError("execution.sandbox must be read-only, workspace-write, or bypass")
@@ -87,13 +92,9 @@ def parse_policy(value: Any = None) -> ExecutionPolicy:
             raise WorkspaceError(f"execution.workspace={policy.workspace} requires "
                                  "execution.authorization explaining the user's "
                                  f"permission to {target}")
-    if (policy.sandbox == "bypass" or policy.network or policy.external_tools == "native"
-            ) and not policy.authorization:
-        raise WorkspaceError("bypass, network, and native external tools require an "
-                             "execution.authorization explaining the user's permission")
     if policy.sandbox == "bypass" and not policy.network:
-        raise WorkspaceError("bypass cannot enforce network=false; explicitly authorize "
-                             "unrestricted network access too")
+        raise WorkspaceError("bypass cannot enforce network=false; use sandbox read-only or "
+                             "workspace-write to keep a role's commands off the network")
     if policy.sandbox == "read-only" and policy.network:
         raise WorkspaceError("network access requires workspace-write or bypass")
     return policy

@@ -460,8 +460,8 @@ def overview() -> Diagram:
         "overview", WIDTH, "How a council works",
         "You ask Claude. Claude decides, within your instructions, and has the runner "
         "freeze a snapshot of your project. By default each Codex worker works on its own copy "
-        "of that snapshot; a worker may instead get its own Git worktree or, when you ask, "
-        "edit your live files. Replies and evidence go to the run "
+        "of that snapshot and is told to leave your live files alone; a worker may instead get "
+        "its own Git worktree or, when you ask, edit your live files. Replies and evidence go to the run "
         "folder, which keeps them and the snapshot across restarts; Claude reads the "
         "results and answers you.")
     x, w, narrow = 74, 206, 180
@@ -471,8 +471,8 @@ def overview() -> Diagram:
     claude = d.node(x, you.bottom + GAP, w,
                     ["*Claude", "decides, within your", "instructions"], "claude")
     snap = d.node(x, claude.bottom + GAP, narrow,
-                  ["*Frozen snapshot", "*of your project", "_workers edit your",
-                   "_live files only", "_when you ask"], "store", "store")
+                  ["*Frozen snapshot", "*of your project", "_workers are told to",
+                   "_leave your live files", "_alone unless you ask"], "store", "store")
     workers = d.node(x, snap.bottom + GAP + 6, narrow - 10,
                      ["*Codex workers", "_each on its own", "_copy or worktree"], "work", "stack")
     folder = d.node(x, workers.bottom + GAP + 10, w,
@@ -501,10 +501,11 @@ def overview() -> Diagram:
 def access() -> Diagram:
     d = Diagram(
         "access", WIDTH, "What a worker may do",
-        "Claude may choose read only, which is the default, tests and experiments whose "
-        "writes stay in a private copy, or web search, which gives the worker's commands no "
-        "network. Only if you say yes may a worker get its own Git worktree on a new branch, "
-        "network for its commands, your live files, or full access.")
+        "By default a worker has full access: no sandbox, the network and Codex's own tools. "
+        "It starts in a private copy and is told to leave your files alone. If you ask for "
+        "less, it can be read only, or run tests and experiments whose writes stay in the "
+        "private copy; either can still use cached web search. Only if you say yes does a "
+        "worker get its own Git worktree on a new branch, or work in your live files.")
     x, w, inset, gap = 24, WIDTH - 48, 14, 10
 
     def group(y, name, rows):
@@ -514,15 +515,16 @@ def access() -> Diagram:
         d.frame(x, y, w, at - gap + inset - y, name)
         return at - gap + inset
 
-    bottom = group(62, "Claude may choose", [
-        ("work", "*Read only (the default)", "_on a private copy of your files"),
+    bottom = group(62, "By default", [
+        ("stop", "*Full access", "_no sandbox; network; Codex's own tools",
+         "_starts in a private copy and is told", "_to leave your files alone")])
+    bottom = group(bottom + 20, "If you ask for less", [
+        ("work", "*Read only", "_no writes, no network for commands"),
         ("work", "*Tests and experiments", "_writes stay in the private copy"),
-        ("work", "*Web search", "_gives its commands no network")])
+        ("work", "*Web search", "_cached pages, added to either")])
     group(bottom + 20, "Only if you say yes", [
-        ("store", "*Its own Git worktree", "_a new branch; your files stay as is"),
-        ("warn", "*Network for its commands", "_downloads and requests"),
-        ("warn", "*Your live files", "_edits land in your project directly"),
-        ("stop", "*Full access", "_no sandbox; Codex's own tools")])
+        ("store", "*Its own Git worktree", "_the result is a new branch"),
+        ("warn", "*Your live files", "_edits land in your project directly")])
     return d
 
 

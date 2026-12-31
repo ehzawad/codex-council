@@ -4,7 +4,7 @@ Claude Code plugin that brings in **OpenAI Codex** as a second engineer. Claude 
 one or more Codex workers on your current task, they investigate, test, research or
 build on their own, and Claude weighs their evidence and gives you one answer.
 
-![How a council works: you ask Claude; Claude, deciding within your instructions, has the runner freeze a snapshot of your project; each Codex worker works on its own copy by default, or on its own Git worktree, and edits your live files only when you ask; replies and evidence go to the run folder, which keeps them and the snapshot across restarts; Claude reads the results and answers you.](docs/diagrams/overview.svg)
+![How a council works: you ask Claude; Claude, deciding within your instructions, has the runner freeze a snapshot of your project; each Codex worker works on its own copy by default, or on its own Git worktree, and is told to leave your live files alone unless you ask; replies and evidence go to the run folder, which keeps them and the snapshot across restarts; Claude reads the results and answers you.](docs/diagrams/overview.svg)
 
 ## Requirements
 
@@ -41,15 +41,23 @@ checks it before relying on it, and never applies a change automatically.
 
 ## What a worker may do
 
-![What a worker may do, in two groups. Claude may choose: read only on a private copy of your files, which is the default; tests and experiments, whose writes stay in the private copy; and web search, which gives the worker's commands no network. Only if you say yes: its own Git worktree on a new branch, network for its commands, your live files, and full access without a sandbox and with Codex's own tools.](docs/diagrams/access.svg)
+**Workers have full access by default.** They run without a sandbox, use the network and
+Codex's own tools, and could read, change or delete any file your account can. Each
+starts in a private copy of your project and is told to leave your real files alone, but
+nothing enforces that. If you want less, say so:
 
-- **Web search** is Codex's cached search and is off unless Claude turns it on for a
-  worker. If your Codex configuration disables web search, the run is refused.
+> Use codex council, read-only, to review this migration.
+
+![What a worker may do, in three groups. By default: full access, with no sandbox, the network and Codex's own tools; it starts in a private copy and is told to leave your files alone. If you ask for less: read only, with no writes and no network for commands; tests and experiments, whose writes stay in the private copy; and web search on cached pages, added to either. Only if you say yes: its own Git worktree, where the result is a new branch, and your live files, where edits land in your project directly.](docs/diagrams/access.svg)
+
+- **Restricted workers** also lose Codex's plugins, MCP servers and subagents. If the
+  runner cannot confirm a restriction, it refuses to start instead of loosening it.
 - **Worktree** results arrive on a branch named `codex-council/<run>/<role>`.
+- **Retries.** Only a read-only worker is retried after a rate limit or a stall, because
+  repeating any other could repeat its effects.
 - **Fast mode** is used only when you ask for it, and costs more usage. With a continued
   thread it needs a named model.
 - Your Codex configuration and Claude's own model settings are never edited.
-- If the runner cannot confirm a restriction, it refuses to start instead of loosening it.
 
 All fields and limits: [invocation contract](plugins/codex-council/skills/codex-council/references/invocation-contract.md).
 
@@ -78,7 +86,7 @@ Recovery, exit codes and pruning rules:
 
 ![Fresh or continued thread: an activity diagram. Without a request to continue, the default, a worker starts a fresh thread. When asked, it continues a thread saved for the same project, task, session and role, or starts fresh if there is none. If Codex no longer has the saved thread, the worker starts fresh and warns that earlier turns are lost when repeating is safe; otherwise it stops, keeping the thread so what it did can be checked first.](docs/diagrams/continuity.svg)
 
-A continued thread keeps the model it last ran on unless a model is named.
+A continued thread keeps the model and effort it last ran on unless you name others.
 
 ## Good to know
 
@@ -86,8 +94,8 @@ A continued thread keeps the model it last ran on unless a model is named.
   approval does not carry into later turns. The skill does not pre-approve Write. In a
   `dontAsk` session, allow `Skill(codex-council:codex-council)`, the runner command, and
   Write in the runs folder.
-- **Not a security boundary.** A copy keeps workers off your files, but Codex can still read
-  other files on your machine. Use trusted inputs.
+- **Use trusted inputs.** A web page or file that misleads a full-access worker can do real
+  damage. A read-only worker cannot write, but can still read other files on your machine.
 - **Left out of a copy.** Credential, configuration and agent-instruction files, ignored
   files and Git history. This is not a secret scan. Raw logs can hold sensitive output.
 - **Outdated answers.** Claude checks whether your files changed since the snapshot before
@@ -98,9 +106,11 @@ How it works inside: [DESIGN.md](DESIGN.md).
 ## Testing
 
 ```zsh
-python3 -m unittest discover -s tests -p 'test_*.py'
+env -u CODEX_COUNCIL_LIVE_TESTS -u CODEX_COUNCIL_LIVE_WORKFLOW \
+  python3 -m unittest discover -s tests -p 'test_*.py'
 uvx --from 'ruff==0.15.21' ruff check .
 claude plugin validate plugins/codex-council
+claude plugin validate .
 python3 docs/diagrams/generate.py --check
 ```
 

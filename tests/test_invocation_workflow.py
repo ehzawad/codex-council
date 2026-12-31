@@ -836,21 +836,37 @@ class CaptureTests(WorkspaceCase):
         self.assertEqual(len(os.listdir("/dev/fd")), before)
 
 
-class PolicyTests(unittest.TestCase):
-    def test_default_is_restricted_fresh_and_required(self):
-        p = policy.parse_policy()
-        self.assertEqual((p.sandbox, p.network, p.external_tools, p.continuity, p.required),
-                         ("read-only", False, "deny", "fresh", True))
+READ_ONLY = {"sandbox": "read-only"}
 
-    def test_escalation_requires_authorization(self):
-        for value in ({"sandbox": "bypass"}, {"external_tools": "native"},
-                      {"sandbox": "workspace-write", "network": True}):
-            with self.subTest(value=value), self.assertRaisesRegex(workspace.WorkspaceError,
-                                                                   "authorization"):
-                policy.parse_policy(value)
-        p = policy.parse_policy({"sandbox": "workspace-write", "network": True,
-                                 "authorization": "User requested dependency download"})
-        self.assertTrue(p.network)
+
+class PolicyTests(unittest.TestCase):
+    def test_default_is_full_access_fresh_and_required(self):
+        for value in (None, {}, {"sandbox": "bypass"}, {"continuity": "fresh"}):
+            with self.subTest(value=value):
+                p = policy.parse_policy(value)
+                self.assertEqual(
+                    (p.sandbox, p.network, p.external_tools, p.continuity, p.required,
+                     p.workspace), ("bypass", True, "native", "fresh", True, "copy"))
+                self.assertEqual(policy.command_options(p)[0],
+                                 "--dangerously-bypass-approvals-and-sandbox")
+
+    def test_naming_a_sandbox_restricts_the_whole_role(self):
+        """A role asked to be read-only must not keep the network or the native
+        tools, which work outside the command sandbox, by leaving them out."""
+        for sandbox in ("read-only", "workspace-write"):
+            with self.subTest(sandbox=sandbox):
+                p = policy.parse_policy({"sandbox": sandbox})
+                self.assertEqual((p.sandbox, p.network, p.external_tools),
+                                 (sandbox, False, "deny"))
+                options = policy.command_options(p)
+                self.assertNotIn("--dangerously-bypass-approvals-and-sandbox", options)
+                self.assertIn("agents.enabled=false", options)
+        p = policy.parse_policy({"sandbox": "workspace-write", "network": True})
+        self.assertEqual((p.network, p.external_tools), (True, "deny"))
+        with self.assertRaisesRegex(workspace.WorkspaceError, "cannot enforce network=false"):
+            policy.parse_policy({"network": False})
+        with self.assertRaisesRegex(workspace.WorkspaceError, "network access requires"):
+            policy.parse_policy({"sandbox": "read-only", "network": True})
 
     def test_unknown_and_wrong_type_values_are_refused(self):
         for value in ({"network": 1}, {"required": "yes"}, {"sandbox": "auto"},
@@ -858,18 +874,21 @@ class PolicyTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(workspace.WorkspaceError):
                 policy.parse_policy(value)
 
-    def test_live_and_worktree_require_explicit_write_policy_and_authorization(self):
+    def test_live_and_worktree_require_write_access_and_authorization(self):
         self.assertRaisesRegex(workspace.WorkspaceError, "copy, worktree, or live",
                                policy.parse_policy, {"workspace": "auto"})
         for mode in ("live", "worktree"):
             permits = {"workspace": mode, "authorization": "User authorized edits"}
             for value, reason in (
-                    (permits, f"workspace={mode} requires workspace-write or bypass"),
+                    ({**permits, "sandbox": "read-only"},
+                     f"workspace={mode} requires workspace-write or bypass"),
+                    ({"workspace": mode}, "authorization"),
                     ({"workspace": mode, "sandbox": "workspace-write"}, "authorization"),
-                    ({**permits, "sandbox": "bypass"}, "network=false")):
+                    ({**permits, "network": False}, "network=false")):
                 with self.subTest(value=value), self.assertRaisesRegex(
                         workspace.WorkspaceError, reason):
                     policy.parse_policy(value)
+            self.assertEqual(policy.parse_policy(permits).sandbox, "bypass")
             self.assertEqual(policy.parse_policy(
                 {**permits, "sandbox": "workspace-write"}).workspace, mode)
             self.assertEqual(policy.policy_dict({**permits, "sandbox": "workspace-write"})
@@ -881,13 +900,12 @@ class PolicyTests(unittest.TestCase):
     def test_native_harness_rules_are_per_mode(self):
         """Markers are cleared only for a copy (it lives in the run
         directory); memories are off only when external tools are denied."""
-        auth = {"authorization": "User authorized"}
         for mode in ("copy", "worktree", "live"):
             for tools in ("deny", "native"):
                 with self.subTest(mode=mode, tools=tools):
-                    spec = {"external_tools": tools, **auth}
+                    spec = {"external_tools": tools, "sandbox": "workspace-write"}
                     if mode != "copy":
-                        spec.update(workspace=mode, sandbox="workspace-write")
+                        spec.update(workspace=mode, authorization="User authorized")
                     p = policy.parse_policy(spec)
                     settings = policy.config_overrides(p)
                     self.assertEqual("project_root_markers=[]" in settings, mode == "copy")
@@ -908,13 +926,12 @@ class PolicyTests(unittest.TestCase):
                         policy.validate_requirements(forced, p)
 
     def test_full_access_leaves_codexs_own_harness_as_configured(self):
-        """Full access is bypass + network + native external tools: no new
-        key, and in a live or worktree cwd nothing but the sandbox settings."""
+        """Full access sends nothing but the sandbox settings in a live or
+        worktree cwd; Codex's own tools stay as the user configured them."""
         for mode in ("live", "worktree"):
             with self.subTest(mode=mode):
-                full = policy.parse_policy({"sandbox": "bypass", "network": True,
-                                            "external_tools": "native", "workspace": mode,
-                                            "authorization": "User granted full access"})
+                full = policy.parse_policy({"workspace": mode,
+                                            "authorization": "User asked for direct edits"})
                 self.assertEqual(policy.command_options(full), [
                     "--dangerously-bypass-approvals-and-sandbox",
                     "-c", 'sandbox_mode="danger-full-access"', "-c", 'approval_policy="never"',
@@ -924,7 +941,7 @@ class PolicyTests(unittest.TestCase):
                     "-c", "sandbox_workspace_write.network_access=true"])
 
     def test_mcp_keys_are_bare_codex_dotted_paths(self):
-        p = policy.parse_policy()
+        p = policy.parse_policy(READ_ONLY)
         settings = policy.config_overrides(p, ("node_repl", "fixture-2"))
         self.assertIn("mcp_servers.node_repl.enabled=false", settings)
         self.assertFalse(any('"' in s for s in settings if s.startswith("mcp_servers.")))
@@ -947,7 +964,7 @@ class PolicyTests(unittest.TestCase):
         self.assertNotIn("enabled", config["mcp_servers"]["node_repl"])
 
     def test_unaddressable_mcp_names_fail_closed(self):
-        p = policy.parse_policy()
+        p = policy.parse_policy(READ_ONLY)
         for name in ("server.name", 'quote"name', "a:b", "x@y", "a/b", "", "sp ace", "é"):
             with self.subTest(name=name), self.assertRaisesRegex(
                     workspace.WorkspaceError, "cannot be disabled"):
@@ -973,7 +990,7 @@ class PolicyTests(unittest.TestCase):
             seen.append((root, settings))
             return apply_overrides(config, settings), None
 
-        result = policy.inspect_policy("/scratch", policy.parse_policy(), reader=read)
+        result = policy.inspect_policy("/scratch", policy.parse_policy(READ_ONLY), reader=read)
         self.assertEqual(len(seen), 2)
         self.assertNotIn("SECRET-SENTINEL", json.dumps(result))
         self.assertIn("mcp_servers.fixture.enabled=false", result["overrides"])
@@ -1011,7 +1028,7 @@ class PolicyTests(unittest.TestCase):
             apply_overrides({"mcp_servers": {}}, settings), allowed))
 
     def test_notify_memories_and_installers_are_disabled_and_observed(self):
-        p = policy.parse_policy()
+        p = policy.parse_policy(READ_ONLY)
         settings = policy.config_overrides(p)
         for setting in ("notify=[]", "features.memories=false", "features.tool_suggest=false",
                         "features.skill_mcp_dependency_install=false",
@@ -1025,16 +1042,17 @@ class PolicyTests(unittest.TestCase):
         config["notify"] = ["host-program"]
         with self.assertRaisesRegex(workspace.WorkspaceError, "notify"):
             policy.validate_observed(config, p, ())
-        native = policy.parse_policy({"external_tools": "native", "authorization": "user asked"})
+        native = policy.parse_policy()
         self.assertNotIn("features.memories=false", policy.config_overrides(native))
         policy.validate_observed(apply_overrides(host, policy.config_overrides(native)), native, ())
 
     def test_web_search_is_a_cached_opt_in_that_needs_no_other_access(self):
-        plain, search = policy.parse_policy(), policy.parse_policy({"web_search": True})
+        plain, search = policy.parse_policy(READ_ONLY), policy.parse_policy(
+            {**READ_ONLY, "web_search": True})
         self.assertIn('web_search="disabled"', policy.config_overrides(plain))
-        for other in ({}, {"sandbox": "workspace-write"},
-                      {"sandbox": "workspace-write", "network": True, "authorization": "asked"},
-                      {"sandbox": "bypass", "network": True, "authorization": "asked"}):
+        for other in (READ_ONLY, {"sandbox": "workspace-write"},
+                      {"sandbox": "workspace-write", "network": True},
+                      {"external_tools": "deny"}):
             with self.subTest(other=other):
                 self.assertEqual(
                     set(policy.config_overrides(policy.parse_policy({**other, "web_search": True})))
@@ -1051,10 +1069,9 @@ class PolicyTests(unittest.TestCase):
             policy.validate_requirements({"allowedWebSearchModes": ["disabled"]}, search)
         # A run prepared before the option existed keeps its contract hash.
         self.assertNotIn("web_search", policy.policy_dict({"web_search": False}))
-        self.assertIs(policy.policy_dict({"web_search": True})["web_search"], True)
+        self.assertIs(policy.policy_dict({**READ_ONLY, "web_search": True})["web_search"], True)
         for value, message in (({"web_search": "live"}, "boolean"),
-                               ({"web_search": True, "external_tools": "native",
-                                 "authorization": "user asked"}, "external_tools=deny")):
+                               ({"web_search": True}, "external_tools=deny")):
             with self.subTest(value=value), \
                     self.assertRaisesRegex(workspace.WorkspaceError, message):
                 policy.parse_policy(value)
@@ -1064,7 +1081,7 @@ class PolicyTests(unittest.TestCase):
             def read(_root, overrides):
                 return apply_overrides({"mcp_servers": {}, **user}, overrides), None
             return read
-        search = policy.parse_policy({"web_search": True})
+        search = policy.parse_policy({**READ_ONLY, "web_search": True})
         for user in ({}, {"web_search": "cached"}, {"web_search": "live"}):
             with self.subTest(user=user):
                 seen = policy.inspect_policy(".", search, reader=reader(user))
@@ -1072,13 +1089,13 @@ class PolicyTests(unittest.TestCase):
         off = reader({"web_search": "disabled"})
         with self.assertRaisesRegex(workspace.WorkspaceError, "turns web search off"):
             policy.inspect_policy(".", search, reader=off)
-        policy.inspect_policy(".", policy.parse_policy(), reader=off)
+        policy.inspect_policy(".", policy.parse_policy(READ_ONLY), reader=off)
 
     def test_a_user_who_enabled_v2_subagents_still_gets_a_restricted_role(self):
         """features.multi_agent_v2=true takes precedence over agents.enabled=false,
         so the role sends it off and checks it, as a value or as a table. The
         reported shapes are those of codex-cli 0.180."""
-        deny = policy.parse_policy()
+        deny = policy.parse_policy(READ_ONLY)
         settings = policy.config_overrides(deny)
         self.assertIn("features.multi_agent_v2=false", settings)
         config = apply_overrides({"mcp_servers": {}}, settings)
@@ -1096,7 +1113,7 @@ class PolicyTests(unittest.TestCase):
         """codex-cli 0.170: features.multi_agent no longer removes the v2
         collaboration tools (spawn_agent picks its own model); agents.enabled=false
         does, and config/read reports it."""
-        deny = policy.parse_policy()
+        deny = policy.parse_policy(READ_ONLY)
         settings = policy.config_overrides(deny)
         self.assertIn("agents.enabled=false", settings)
         self.assertIn("features.multi_agent=false", settings)
@@ -1109,7 +1126,7 @@ class PolicyTests(unittest.TestCase):
                 config["agents"]["enabled"] = value
                 with self.assertRaisesRegex(workspace.WorkspaceError, "agents.enabled"):
                     policy.validate_observed(config, deny, ())
-        native = policy.parse_policy({"external_tools": "native", "authorization": "user asked"})
+        native = policy.parse_policy()
         self.assertFalse(any(s.startswith("agents.") for s in policy.config_overrides(native)))
         policy.validate_observed(apply_overrides(host, policy.config_overrides(native)),
                                  native, ())
@@ -1126,7 +1143,7 @@ class PolicyTests(unittest.TestCase):
             return config, None
 
         with self.assertRaisesRegex(workspace.WorkspaceError, "inventory changed"):
-            policy.inspect_policy("/scratch", policy.parse_policy(), reader=read)
+            policy.inspect_policy("/scratch", policy.parse_policy(READ_ONLY), reader=read)
 
     def test_restricts_tmp_and_additional_writable_roots(self):
         p = policy.parse_policy({"sandbox": "workspace-write"})
@@ -1314,9 +1331,9 @@ class WorkflowTests(WorkspaceCase):
                 with self.assertRaisesRegex(workspace.WorkspaceError, "binding differs"):
                     workflow.load_plan(self.run, roles, body)
 
-    def test_native_external_tool_permission_is_not_an_agent_label(self):
+    def test_live_edit_permission_is_not_an_agent_label(self):
         roles, body = self.stage(roles=[RoleFixture(label="Security reviewer",
-                                                   execution={"sandbox": "bypass"})])
+                                                   execution={"workspace": "live"})])
         with self.assertRaisesRegex(workspace.WorkspaceError, "authorization"):
             workflow.prepare(str(self.run), roles, body)
 
@@ -1927,7 +1944,7 @@ class WorktreeTests(WorkspaceCase):
         self.repo()
         roles, body = self.stage([council_selection.Role(
             role_id, role_id.title(), "Contribute.", execution=policy.policy_dict(execution))
-            for role_id, execution in (("copy", None), ("builder", WORKTREE),
+            for role_id, execution in (("copy", READ_ONLY), ("builder", WORKTREE),
                                        ("live", {**LIVE, "external_tools": "native"}))])
         workflow.prepare(str(self.run), roles, body)
         probed = {}
@@ -1970,7 +1987,7 @@ class WorktreeTests(WorkspaceCase):
 
     def test_plan_lines_name_each_workspace_and_its_configuration(self):
         self.repo()
-        roles, body = self.stage([RoleFixture(id="copy"),
+        roles, body = self.stage([RoleFixture(id="copy", execution=READ_ONLY),
                                   RoleFixture(id="builder", execution=WORKTREE),
                                   RoleFixture(id="live", execution=LIVE)])
         plan = workflow.prepare(str(self.run), roles, body)
@@ -1992,9 +2009,13 @@ class WorktreeTests(WorkspaceCase):
         lines = workflow.plan_lines(plan, [RoleFixture(id="builder", execution=bypass)], 0)
         self.assertFalse(any("commits need bypass" in line for line in lines))
         self.assertIn("write_scope=UNRESTRICTED", lines[0])
+        # The default says so too: full access is never a silent plan.
+        text = "\n".join(workflow.plan_lines(plan, [RoleFixture(id="copy")], 0))
+        self.assertIn("workspace=private-copy-per-role; write_scope=UNRESTRICTED", text)
+        self.assertIn("copy: sandbox=bypass network=True external_tools=native", text)
 
     def test_a_copy_run_keeps_the_1_4_0_run_json_shape_and_contract(self):
-        roles, body = self.stage([RoleFixture(id="a")], include=["."])
+        roles, body = self.stage([RoleFixture(id="a", execution=READ_ONLY)], include=["."])
         plan = workflow.prepare(str(self.run), roles, body)
         binding = plan["roles"]["a"]
         self.assertEqual(set(binding), {"workspace", "evidence", "catalog",

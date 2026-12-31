@@ -513,7 +513,8 @@ class ServiceTierWorkflowTests(unittest.TestCase):
         current = scenario()
         current["policy_config"]["mcp_servers"] = {"known-server": {}}
         self.set_scenario(current)
-        directory = self.stage([role_json(service_tier="fast", execution={"web_search": True})])
+        directory = self.stage([role_json(
+            service_tier="fast", execution={"sandbox": "read-only", "web_search": True})])
         self.resolve(directory)  # A stable, nonempty inventory and cached search are valid.
         read = policy._read_config
 

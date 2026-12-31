@@ -7,7 +7,7 @@ Allocate a fresh run directory for every invocation with `--new-run` (see
 prepare; discover; update only selection fields; preflight. Launch only after
 preflight exits 0, in a separate foreground call to `--start`. Do not use
 redirects, shell detachment, or a host background task to start the supervisor.
-Every command in the current skill uses `--skill-contract 6`. An epoch mismatch
+Every command in the current skill uses `--skill-contract 7`. An epoch mismatch
 means updating the plugin and starting a fresh session, or loading a matching
 checkout with `claude --plugin-dir`; never argument repair.
 
@@ -173,8 +173,8 @@ gate applies to fresh and resumed attempts, ordinary HTTP failures and watchdog
 stalls. `codex exec --json` is not a complete record of tool calls: a
 sandbox-denied code-mode command emits no `command_execution` item, so
 protocol-reported commands can be incomplete and a missing tool item proves nothing.
-A role with workspace-write, bypass or native external tools is therefore never
-replayed automatically. Completed-turn shutdown stalls can keep a completed reply with a warning.
+A role with workspace-write, bypass or native external tools, which includes the
+default role, is therefore never replayed automatically. Completed-turn shutdown stalls can keep a completed reply with a warning.
 
 ## Files and privacy
 
@@ -195,7 +195,9 @@ following a link, as with glibc before 2.32) and an owned, too-open lock file is
 tightened to 0600, while a symlinked, foreign-owned or
 non-directory state path is refused by `--check-staging-dir` and again before
 dispatch, and is never changed. `--new-run` and `--prune-runs` reset no mode: they
-refuse a state or runs directory that is not private. Raw logs can contain
+refuse a state or runs directory that is not private. Private means POSIX mode bits
+only: an ACL inherited from a parent directory, as macOS allows, can still grant
+another user access, and the runner does not strip ACLs. Raw logs can contain
 sensitive tool output; do not publish or attach them indiscriminately. Cleanup is
 deliberate: never delete a directory or role lock while its processes may still
 use it; remove old runs with `--prune-runs` where it applies, on the user's
@@ -204,7 +206,10 @@ request.
 Saved role threads have explicit fresh/resume selection and are scoped by logical
 project, task, host session and role id. CODEX_COUNCIL_SESSION_KEY is the reliable
 session scope: a detected CLAUDE_CODE_SESSION_ID can keep the startup id after
---resume or --continue, and VSCODE_PID is window-wide. Thread history is
+--resume or --continue, and VSCODE_PID is window-wide. Saved state holds no model or
+effort and never expires by itself: a resumed Codex thread keeps the model and effort
+it last ran on unless the role names others, and its reported usage covers the whole
+thread. Thread history is
 context, not current evidence. A missing saved thread restarts fresh with a
 warning only when the failed resume is replay-safe; otherwise it is
 `replay-blocked:stale`, keeping continuity and partial effects for deliberate
@@ -213,7 +218,9 @@ recovery.
 ## Pruning runs
 
 Maintenance: run it only when the user asks, and add `--delete` only when they
-ask to delete. `--prune-runs [--older-than DAYS] [--delete]` prints one
+ask to delete. A user can also run it from a terminal: an installed runner is in
+`~/.claude/plugins/cache/codex-council/codex-council/<version>/skills/codex-council/scripts/`
+by default. `--prune-runs [--older-than DAYS] [--delete]` prints one
 `<kind> <path>: <detail>` line per direct child of the runs directory, then a
 summary. Without `--delete` it is a dry run (`eligible`, `skip`,
 `ignored`) that changes nothing; with it, eligible runs become `removed` or

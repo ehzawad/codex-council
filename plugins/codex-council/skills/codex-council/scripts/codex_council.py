@@ -220,11 +220,11 @@ DEFAULT_STALL_SECS = 1800
 # heartbeats with a rising quiet value before the watchdog fires.
 PROGRESS_HEARTBEAT_SECS = 300
 # Contract epoch for the optional --skill-contract handshake. Bump only when
-# SKILL.md's command contract changes incompatibly. Epoch 6 is the captured
-# workflow in a --new-run directory: request.json and --prepare before
-# --discover, --check-staging-dir and --start, per-role catalogs and
-# workspaces, and result.json evidence.
-SKILL_CONTRACT_EPOCH = 6
+# SKILL.md's command contract changes incompatibly. Epoch 7 is the captured
+# workflow in a --new-run directory (request.json and --prepare before
+# --discover, --check-staging-dir and --start), where a role that names no
+# sandbox has full access. Skill text that expects read-only must not drive it.
+SKILL_CONTRACT_EPOCH = 7
 # --start waits at most this long for its supervisor to write
 # supervisor.json (or exit early). It bounds the start command only, never
 # a running council.
@@ -829,7 +829,8 @@ def _compose_prompt(role, body):
                 "this experimental workspace. " + others + "Never apply or publish "
                 "changes to the live project. "
             )
-        if execution.get("web_search"):
+        native = execution.get("external_tools") == "native"
+        if execution.get("web_search") or native:
             scope += (
                 "You may search the web for current public facts such as documentation, "
                 "versions and rules"
@@ -845,13 +846,14 @@ def _compose_prompt(role, body):
                 "You have full access, so run any commands and use the network, web "
                 "search and your own tools and subagents as the task needs; this "
                 "replaces the subagent limit above. "
-                if execution.get("external_tools") == "native" else
+                if native else
                 "Your commands run without a sandbox, so run any commands and use "
                 "the network as the task needs; "
                 f"{'' if execution.get('web_search') else 'web search, '}MCP tools and "
                 "subagents stay disabled for this role. "
             ) + (
-                "Work autonomously: implement, verify your own result (run the "
+                "Work autonomously: do what your instruction asks (change files only "
+                "where it calls for that), verify your own result (run the "
                 "relevant tests or checks), and where other writers share your tree, "
                 "reconcile with their changes before you report what you verified and "
                 "what you could not. Take a local change as far as a verified, "

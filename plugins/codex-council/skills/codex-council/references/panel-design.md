@@ -14,13 +14,12 @@ discriminating evidence, and stopping condition. Keep methodological independenc
 where needed: implementing a candidate and endorsing that same candidate is not
 independent verification. Preserve dissent until evidence resolves it.
 
-Capabilities are not role names. An experimental test writer usually needs
-workspace-write in its own captured copy. Read-only is appropriate for inspection;
-network, native integrations and bypass require explicit authorization. A label
-such as “reviewer” never grants or revokes permissions. Separate scratch copies
+Capabilities are not role names. Every role has full access unless the user asked for
+less; then workspace-write suits a test writer in its own captured copy, and read-only
+suits inspection. A label such as “reviewer” never grants or revokes permissions. Separate scratch copies
 avoid overlapping file mutations but do not supply a complete OS security boundary.
 Where a writer runs is a separate choice: a copy by default, a worktree for writers
-that should not touch the user's tree, the live tree only on the user's request for
+whose result should be a branch, the live tree only on the user's request for
 direct edits; there is no writer limit, and live writers share one tree.
 
 Choose models from each role's actual-cwd discovery snapshot. A syntactically
