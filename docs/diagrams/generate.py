@@ -463,10 +463,9 @@ def overview() -> Diagram:
         "of that snapshot; a worker may instead get its own Git worktree or, when you ask, "
         "edit your live files. Replies and evidence go to the run "
         "folder, which keeps them and the snapshot across restarts; Claude reads the "
-        "results and answers you. Optional, experimental notes of Claude's position can "
-        "be kept beside Claude; they are never required.")
-    x, w, narrow = 24, 206, 180
-    down, up = 48, 222  # the forward lane; the return lane, clear of the narrow shapes
+        "results and answers you.")
+    x, w, narrow = 74, 206, 180
+    down, up = x + 24, x + 198  # the forward lane; the return lane, clear of the narrow shapes
 
     you = d.node(x, 64, w, ["*You", "_set the goal", "_and the limits"], "you", "person")
     claude = d.node(x, you.bottom + GAP, w,
@@ -496,12 +495,34 @@ def overview() -> Diagram:
     d.step(up + 10, between(claude, folder), 5, ["results"])
     d.line((up, claude.top), (up, you.bottom))
     d.step(up + 10, between(you, claude), 6, ["answer"])
+    return d
 
-    # Level with Claude's top, so it hangs clear of the answer step above.
-    note = d.node(claude.right + 18, claude.top, WIDTH - 24 - claude.right - 18,
-                  ["*Optional notes", "*of Claude's", "*position", "_experimental;",
-                   "_never required"], "frame", "note", dashed=True)
-    d.line((claude.right, claude.cy), (note.left, claude.cy), dashed=True, head=None)
+
+def access() -> Diagram:
+    d = Diagram(
+        "access", WIDTH, "What a worker may do",
+        "Claude may choose read only, which is the default, tests and experiments whose "
+        "writes stay in a private copy, or web search, which gives the worker's commands no "
+        "network. Only if you say yes may a worker get its own Git worktree on a new branch, "
+        "network for its commands, your live files, or full access.")
+    x, w, inset, gap = 24, WIDTH - 48, 14, 10
+
+    def group(y, name, rows):
+        at = y + 36
+        for kind, *lines in rows:
+            at = d.node(x + inset, at, w - 2 * inset, lines, kind).bottom + gap
+        d.frame(x, y, w, at - gap + inset - y, name)
+        return at - gap + inset
+
+    bottom = group(62, "Claude may choose", [
+        ("work", "*Read only (the default)", "_on a private copy of your files"),
+        ("work", "*Tests and experiments", "_writes stay in the private copy"),
+        ("work", "*Web search", "_gives its commands no network")])
+    group(bottom + 20, "Only if you say yes", [
+        ("store", "*Its own Git worktree", "_a new branch; your files stay as is"),
+        ("warn", "*Network for its commands", "_downloads and requests"),
+        ("warn", "*Your live files", "_edits land in your project directly"),
+        ("stop", "*Full access", "_no sandbox; Codex's own tools")])
     return d
 
 
@@ -719,7 +740,7 @@ def continuity() -> Diagram:
     return d
 
 
-DIAGRAMS = (overview, run_lifecycle, council_sequence, continuity)
+DIAGRAMS = (overview, access, run_lifecycle, council_sequence, continuity)
 
 
 def main(argv=None) -> int:

@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="408" height="648" viewBox="0 0 408 648" role="img">
+<title>What a worker may do</title>
+<desc>Claude may choose read only, which is the default, tests and experiments whose writes stay in a private copy, or web search, which gives the worker's commands no network. Only if you say yes may a worker get its own Git worktree on a new branch, network for its commands, your live files, or full access.</desc>
+<style>
+text{font-family:"Helvetica Neue",Helvetica,Arial,"Liberation Sans","Nimbus Sans",sans-serif}
+rect,path,polygon,polyline,circle{stroke-width:1.5}
+.dash{stroke-dasharray:6 4}
+.title{font-size:18px;font-weight:700}
+.b{font-size:14px;font-weight:700}
+.t{font-size:14px;font-weight:400}
+.s{font-size:14px;font-weight:400}
+.c{font-size:14px;font-weight:400;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+.n{font-size:14px;font-weight:700}
+text{fill:#1f2328}
+.s,.c,.n{fill:#59636e}
+.bg{fill:#f6f8fa;stroke:#d0d7de}
+.ln{fill:none;stroke:#59636e}
+.hd,.badge{fill:#59636e}
+.life{fill:none;stroke:#818b98;stroke-dasharray:5 5}
+.dot{fill:#1f2328}
+.ring{fill:none;stroke:#1f2328}
+.bt,.bd{fill:#f6f8fa}
+.k-plain{fill:#ffffff;stroke:#818b98}
+.k-you{fill:#ffffff;stroke:#59636e}
+.k-claude{fill:#ddf4ff;stroke:#0969da}
+.k-runner{fill:#fbefff;stroke:#8250df}
+.k-work{fill:#dafbe1;stroke:#1a7f37}
+.k-store{fill:#fff8c5;stroke:#9a6700}
+.k-warn{fill:#fff1e5;stroke:#bc4c00}
+.k-stop{fill:#ffebe9;stroke:#cf222e}
+.k-frame{fill:#f6f8fa;stroke:#818b98}
+@media (prefers-color-scheme: dark){
+text{fill:#f0f6fc}
+.s,.c,.n{fill:#9198a1}
+.bg{fill:#151b23;stroke:#3d444d}
+.ln{fill:none;stroke:#9198a1}
+.hd,.badge{fill:#9198a1}
+.life{fill:none;stroke:#656c76;stroke-dasharray:5 5}
+.dot{fill:#f0f6fc}
+.ring{fill:none;stroke:#f0f6fc}
+.bt,.bd{fill:#151b23}
+.k-plain{fill:#0d1117;stroke:#656c76}
+.k-you{fill:#0d1117;stroke:#9198a1}
+.k-claude{fill:#0c2d6b;stroke:#4493f8}
+.k-runner{fill:#271a3f;stroke:#ab7df8}
+.k-work{fill:#0f2d1a;stroke:#3fb950}
+.k-store{fill:#2e2410;stroke:#d29922}
+.k-warn{fill:#3d1d0b;stroke:#f0883e}
+.k-stop{fill:#3b1219;stroke:#f85149}
+.k-frame{fill:#151b23;stroke:#656c76}
+}
+</style>
+<rect class="bg" x="0.75" y="0.75" width="406.5" height="646.5" rx="14"/>
+<rect class="k-frame" x="24" y="320" width="360" height="304" rx="16"/>
+<rect class="k-frame" x="24" y="62" width="360" height="238" rx="16"/>
+<text x="24" y="40" class="title">What a worker may do</text>
+<rect class="k-work" x="38" y="98" width="332" height="56" rx="6"/>
+<text x="204" y="121.54" class="b" text-anchor="middle">Read only (the default)</text>
+<text x="204" y="140.54" class="s" text-anchor="middle">on a private copy of your files</text>
+<rect class="k-work" x="38" y="164" width="332" height="56" rx="6"/>
+<text x="204" y="187.54" class="b" text-anchor="middle">Tests and experiments</text>
+<text x="204" y="206.54" class="s" text-anchor="middle">writes stay in the private copy</text>
+<rect class="k-work" x="38" y="230" width="332" height="56" rx="6"/>
+<text x="204" y="253.54" class="b" text-anchor="middle">Web search</text>
+<text x="204" y="272.54" class="s" text-anchor="middle">gives its commands no network</text>
+<text x="368" y="84" class="n" text-anchor="end">Claude may choose</text>
+<rect class="k-store" x="38" y="356" width="332" height="56" rx="6"/>
+<text x="204" y="379.54" class="b" text-anchor="middle">Its own Git worktree</text>
+<text x="204" y="398.54" class="s" text-anchor="middle">a new branch; your files stay as is</text>
+<rect class="k-warn" x="38" y="422" width="332" height="56" rx="6"/>
+<text x="204" y="445.54" class="b" text-anchor="middle">Network for its commands</text>
+<text x="204" y="464.54" class="s" text-anchor="middle">downloads and requests</text>
+<rect class="k-warn" x="38" y="488" width="332" height="56" rx="6"/>
+<text x="204" y="511.54" class="b" text-anchor="middle">Your live files</text>
+<text x="204" y="530.54" class="s" text-anchor="middle">edits land in your project directly</text>
+<rect class="k-stop" x="38" y="554" width="332" height="56" rx="6"/>
+<text x="204" y="577.54" class="b" text-anchor="middle">Full access</text>
+<text x="204" y="596.54" class="s" text-anchor="middle">no sandbox; Codex's own tools</text>
+<text x="368" y="342" class="n" text-anchor="end">Only if you say yes</text>
+</svg>
