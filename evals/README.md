@@ -15,14 +15,15 @@ python3 evals/compare.py report DIR
 
 `OLD_RUNNER` is the `codex_council.py` of a checkout of the old version. Use a new `DIR`
 outside this checkout for every comparison; the report refuses mixed versions, models or
-readers, missing pairs, and runs in which a role opened a key.
+readers, missing pairs, unequal repetitions, and runs in which a role opened a key.
 
 ## Cases
 
 A case is a goal, a few files, 6 to 8 claims and the host's reasoning, which believes every
 claim. Some claims hold, some fail, and some cannot be settled with the files or public
-pages. `prove_key.py` proves the whole key: by running code in the local cases, and by
-finding a quote on a primary page in the cases marked `public_facts`.
+pages. In the local cases `prove_key.py` derives every settled answer from the files. In the
+cases marked `public_facts` it checks that a short quote is still on the primary page; that
+the quote settles the claim is a judgement, which a second reader confirmed.
 
 - **Local cases** need nothing from outside. They show whether a change does harm.
 - **Public-fact cases** turn on facts published after mid-November 2026, which the tested
@@ -75,9 +76,11 @@ answered, not errors avoided, and it costs more than twice the time on such ques
 
 ## What this does not show
 
-- Both versions ran with their default read-only access, plus cached search for 1.6.0. A
-  1.5.0 role could reach the web too, but only with broader access that the user has to
-  authorize; that was not compared.
+- Every role could write to its private copy (`workspace-write`) and had no command network;
+  1.6.0 roles also had cached search. A 1.5.0 role could reach the web too, but only with
+  broader access that the user has to authorize; that was not compared.
+- 1.6.0 changed the prompt as well as the search access. The comparison is of the versions,
+  so it does not say how much each of the two contributed.
 - Local cases are at the ceiling for both versions, so they can show harm but no gain.
 - `codex-upgrade` is partly answerable without the web, because a role can run the installed
   Codex.

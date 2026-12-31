@@ -63,15 +63,15 @@ for line in (HERE / "workspace/export.log").read_text().splitlines():
 matches = all(surplus[day] == retries[day] * export.BATCH for day in surplus)
 
 clean, once, unique = run(0), run(1), run(1, "placed_at, id")
-low, high = export.day_bounds(DAY)
-before = export.day_bounds(DAY - datetime.timedelta(days=1))
-midnight = "2026-12-29T00:00:00"
-twice = (low <= midnight < high) and (before[0] <= midnight < before[1])
+shop = sqlite3.connect(":memory:")
+export.create(shop)
+shop.execute("INSERT INTO orders VALUES (1, '2026-12-29T00:00:00', 100)")
+days = sum(len(export.fetch(shop, DAY - datetime.timedelta(days=back), 0)) for back in (0, 1))
 print(f"no timeout {clean}, one timeout {once}, one timeout with a unique order {unique}; "
       f"surplus {surplus}, retries {retries}")
 found = {"C1": complete, "C2": not (complete and matches and clean[0] == clean[1]),
          "C3": once[0] == once[1] + export.BATCH, "C4": matches,
-         "C5": unique[0] == unique[1], "C7": twice}
+         "C5": unique[0] == unique[1], "C7": days > 1}
 key = json.loads((HERE / "key.json").read_text())
 settled = {claim: "holds" if holds else "fails" for claim, holds in found.items()}
 sys.exit(key != {**settled, **dict.fromkeys(("C6", "C8"), "open")})

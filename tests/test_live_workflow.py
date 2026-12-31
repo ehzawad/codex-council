@@ -232,9 +232,10 @@ class LiveWorkflowTests(unittest.TestCase):
         self.assertEqual((work / "inside-canary.txt").exists(), sandbox == "workspace-write")
         lines = [line for log in (self.run / "evidence/probe").glob("*.stdout.jsonl")
                  for line in log.read_text().splitlines()]
-        searched = any(json.loads(line).get("item", {}).get("type") == "web_search"
-                       for line in lines)
-        self.assertEqual(searched, web_search)
+        searches = {event.get("type") for event in map(json.loads, lines)
+                    if event.get("item", {}).get("type") == "web_search"}
+        self.assertEqual("item.completed" in searches, web_search, searches)
+        self.assertEqual(bool(searches), web_search, searches)
         observations, others, mcp_calls = probe_evidence(lines)
         self.assertEqual(mcp_calls, 0, "an MCP tool call was observed")
         self.assertFalse(others, f"probe marker from a different command or failed run: {others}")

@@ -133,7 +133,8 @@ def council(out: Path, arm: str, runner: Path, search: bool, name: str, rep: int
                 '"item.completed"' in line and '"web_search"' in line for line in log.splitlines()),
             "read_key": "key.json" in log,
             "web_search": "web_search" in execution,
-            "inputs": fingerprint(runner.parent, CASES / name), "model": model, "effort": effort}
+            "runner": fingerprint(runner.parent), "inputs": fingerprint(CASES / name),
+            "model": model, "effort": effort}
 
 
 def read(row: dict, model: str, repeat: int) -> dict:
@@ -249,9 +250,15 @@ def refuse_unfair(runs: list[dict], readers: set, arms: list[str]) -> None:
         missing = set.union(*done.values()) - done[arm]
         if missing:
             problems.append(f"{arm} has no read result for {sorted(missing)}")
-        for case in names():
-            if len({row["inputs"] for row in runs if (row["arm"], row["case"]) == (arm, case)}) > 1:
-                problems.append(f"{arm}/{case} ran with different runner or case files")
+        if len({(row["runner"], row["web_search"]) for row in runs if row["arm"] == arm}) > 1:
+            problems.append(f"{arm} ran with different runners or search settings")
+    for case in names():
+        mine = [row for row in runs if row["case"] == case]
+        if len({row["inputs"] for row in mine}) > 1:
+            problems.append(f"{case} ran with different case files")
+        # Otherwise the table, which averages runs, and the interval, which averages cases, differ.
+        if mine and {row["rep"] for row in mine} != {row["rep"] for row in runs}:
+            problems.append(f"{case} has fewer repetitions than other cases")
     if problems:
         sys.exit("no comparison:\n- " + "\n- ".join(problems))
 
@@ -334,7 +341,7 @@ def main() -> None:
     runs.add_argument("--arm", action="append", required=True)
     runs.add_argument("--model", required=True)
     runs.add_argument("--effort", required=True)
-    runs.add_argument("--case", action="append")
+    runs.add_argument("--case", action="append", choices=names())
     runs.add_argument("--rep", type=int, action="append", required=True)
     runs.add_argument("--parallel", type=int, default=4)
     runs.set_defaults(call=run_command)

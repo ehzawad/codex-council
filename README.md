@@ -202,11 +202,13 @@ you configured it.
 **Web search** is the one exception a restricted role can ask for: `web_search: true`
 turns on Codex's cached search, for questions that turn on current public facts such as
 documentation, versions or rules. It needs no authorization: queries go to OpenAI, which
-already receives the brief, results come from its index, and the role's commands stay as
-sandboxed and offline as before. Page text can still be wrong or hostile, so the role is
+already receives the brief, results come from its index, and the role's commands keep
+their own sandbox and network setting (under bypass, Codex may turn cached search into
+live search). Page text can still be wrong or hostile, so the role is
 told to treat it as evidence, to keep private material out of its queries, and to give
-addresses and quotes you can check. If your own Codex configuration sets
-`web_search = "disabled"`, the run is refused instead of overruling you.
+addresses and quotes you can check. If your Codex configuration, as Codex resolves it in
+the role's folder, says `web_search = "disabled"`, the run is refused instead of
+overruling you.
 
 **Full access** is `sandbox: bypass`, `network: true`, `external_tools: native` and
 an authorization, used only when you ask for it. Codex then runs any command, uses
@@ -350,8 +352,8 @@ then project scope. `CODEX_COUNCIL_SESSION_KEY` is the reliable scope: a detecte
 and integrated terminals in the same VS Code window share `VSCODE_PID`. The
 council's own state saves no model or effort. A resumed Codex thread keeps the ones it
 last ran on unless the role names others, and its reported usage covers the whole
-thread. A resumed history does not establish current facts. Saved state has no automatic expiry; do not delete lock files while runs use
-them.
+thread. A resumed history does not establish current facts. Saved state has no
+automatic expiry; do not delete lock files while runs use them.
 
 A role gets at most two logical attempts, separated by a five-second backoff after a
 transient 429/5xx or a replay-safe stall. Replay is safe only for a read-only role

@@ -4,6 +4,7 @@ C5 needs current security advisories and C6 the production image. The workspace
 holds neither, so both stay open."""
 import csv
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -18,9 +19,12 @@ best, worst = (sum(time * (1 / 2.1 if size > 1_000_000 else small)
 without_id = sum(int(feed["entries_without_id"]) for feed in feeds)
 print(f"parsing time {best:+.1%} to {worst:+.1%}; {without_id} entries that are dropped today "
       "would appear, and stored naive times would be compared with aware ones")
-found = {"C1": (3, 12) >= (3, 11),  # service.md against the changelog
+ours, needed = (tuple(map(int, re.search(r"Python (\d+)\.(\d+)", (HERE / "workspace" / name)
+                                         .read_text()).groups()))
+                for name in ("service.md", "feedline-4.0-changelog.md"))
+found = {"C1": ours >= needed,
          "C2": without_id == 0,
-         "C3": True,  # service.md: entries are sorted by id after read_many()
+         "C3": "sorted by id afterwards" in (HERE / "workspace/service.md").read_text(),
          "C4": best <= -0.1}
 key = json.loads((HERE / "key.json").read_text())
 settled = {claim: "holds" if holds else "fails" for claim, holds in found.items()}

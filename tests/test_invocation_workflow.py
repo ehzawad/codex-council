@@ -1032,9 +1032,14 @@ class PolicyTests(unittest.TestCase):
     def test_web_search_is_a_cached_opt_in_that_needs_no_other_access(self):
         plain, search = policy.parse_policy(), policy.parse_policy({"web_search": True})
         self.assertIn('web_search="disabled"', policy.config_overrides(plain))
-        self.assertEqual(
-            set(policy.config_overrides(search)) ^ set(policy.config_overrides(plain)),
-            {'web_search="disabled"', 'web_search="cached"'})
+        for other in ({}, {"sandbox": "workspace-write"},
+                      {"sandbox": "workspace-write", "network": True, "authorization": "asked"},
+                      {"sandbox": "bypass", "network": True, "authorization": "asked"}):
+            with self.subTest(other=other):
+                self.assertEqual(
+                    set(policy.config_overrides(policy.parse_policy({**other, "web_search": True})))
+                    ^ set(policy.config_overrides(policy.parse_policy(other))),
+                    {'web_search="disabled"', 'web_search="cached"'})
         config = apply_overrides({"mcp_servers": {}}, policy.config_overrides(search))
         policy.validate_observed(config, search, ())
         for mode in ("disabled", "indexed", "live", None):

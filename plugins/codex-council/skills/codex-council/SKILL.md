@@ -67,8 +67,8 @@ stable `task_id` and role ids from the present contribution. `instruction` is a 
 short strings. Default execution is read-only, fresh, required, external tools off, and
 `workspace: copy`. Give each role the access to check its question, not argue
 it. Two need no authorization: `workspace-write` for tests and experiments (a copy role
-writes only to its private copy), and `web_search: true` for current public facts (its
-commands stay offline). Stage deciding evidence it cannot reach: a Git log or diff (a
+writes only to its private copy), and `web_search: true` for current public facts (command
+network is separate). Stage deciding evidence it cannot reach: a Git log or diff (a
 copy has no history), a device log, a service response. Pick `execution.workspace` per
 role: `copy` by default; `worktree` (own Git worktree and branch) for writers that
 should not touch the user's tree; `live` only when the user asks for direct edits to
